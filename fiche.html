@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kart Bisca">
+<meta name="theme-color" content="#121619">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Biscarrosse à l'envers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Saira+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Monde unique : asphalte de nuit, herbe sombre, vibreurs rouge/blanc. Carte à gauche, fiche du virage à droite. */
+  --bg:#121619; --panel:#1a2024; --panel-2:#20282d; --rule:#2d363c;
+  --ink:#eef2f3; --muted:#97a4ab; --accent:#7cd4ff; --accent-ink:#06202d;
+  --grass:#122119; --asphalt:#394147; --edge:#59626a; --kerb:#d9262c;
+  --l-fort:#ff3b3b; --l-moyen:#ff7a45; --l-leger:#ffad4d; --l-lever:#f2d04c; --l-afond:#3ddc84;
+  --g3:#3ddc84; --g2:#25a862; --g1:#1b7448;
+  --display:"Saira Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+a{color:var(--accent)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 20px}
+header.top{padding:28px 0 0}
+.eyebrow{font-family:var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;font-size:14px}
+h1{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(40px,7vw,76px);line-height:.92;margin:6px 0 10px;letter-spacing:.01em;text-wrap:balance}
+h1 .rev{display:inline-block;transform:scaleX(-1);color:var(--kerb)}
+.lede{max-width:68ch;color:#cfd8dc;margin:0 0 18px}
+.kerb{height:10px;background:repeating-linear-gradient(90deg,var(--kerb) 0 28px,#f4f4f4 28px 56px);margin-top:18px}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 4px}
+.stat{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;display:flex;gap:8px;align-items:baseline}
+.stat b{font-family:var(--display);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:14px}
+nav.jump{display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 0;font-family:var(--display);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:15px}
+nav.jump a{color:var(--muted);text-decoration:none}
+nav.jump a:hover{color:var(--ink)}
+section{padding:26px 0}
+h2{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:30px;margin:0 0 6px;text-wrap:balance}
+.sec-intro{color:var(--muted);max-width:70ch;margin:0 0 16px}
+
+/* Carte + fiche */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:20px;align-items:start}
+@media (max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
+.mapcard{background:var(--grass);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+#map{display:block;width:100%;height:auto;touch-action:manipulation}
+.maptools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 12px;background:var(--panel);border-top:1px solid var(--rule);font-size:13px;color:var(--muted)}
+.lg{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sw{width:22px;height:5px;border-radius:3px;display:inline-block}
+.toggle{margin-left:auto;display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.badge{cursor:pointer}
+.badge circle{transition:r .15s}
+.badge:hover circle.ring,.badge:focus circle.ring{stroke:var(--accent)}
+.badge:focus{outline:none}
+.badge:focus-visible circle.ring{stroke:var(--accent);stroke-width:3}
+.cname{font-family:var(--display);font-weight:600;font-size:11.5px;fill:#e9eef0;paint-order:stroke;stroke:#0c1310;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.nonames .cname{display:none}
+
+/* Lecteur tour mental */
+.player{background:var(--panel);border:1px solid var(--rule);border-radius:12px;margin-top:14px;padding:14px}
+.prow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{background:var(--panel-2);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.btn:hover{border-color:#46525a}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{background:var(--panel-2);border:0;padding:8px 10px;cursor:pointer;font-variant-numeric:tabular-nums}
+.seg button[aria-pressed="true"]{background:#33414a;color:var(--ink);font-weight:700}
+.cue{display:flex;align-items:baseline;gap:14px;margin:14px 0 8px;min-height:58px;flex-wrap:wrap}
+.cue .big{font-family:var(--display);font-weight:800;font-size:clamp(30px,4.6vw,48px);line-height:1;text-transform:uppercase;letter-spacing:.02em}
+.cue .small{color:var(--muted);font-size:15px}
+.readout{margin-left:auto;font-family:var(--display);font-variant-numeric:tabular-nums;font-size:22px;font-weight:700;color:var(--muted)}
+.readout b{color:var(--ink);font-size:30px}
+.bar{position:relative;height:34px;margin-top:6px}
+.bar .track{position:absolute;left:0;right:0;top:20px;height:6px;background:var(--rule);border-radius:3px;overflow:hidden}
+.bar .fill{height:100%;width:0;background:var(--accent)}
+.bar .tick{position:absolute;top:0;transform:translateX(-50%);font-family:var(--display);font-weight:700;font-size:12px;color:var(--muted);background:none;border:0;padding:0 2px;cursor:pointer}
+.bar .tick::after{content:"";position:absolute;left:50%;top:18px;width:2px;height:10px;background:currentColor;transform:translateX(-50%)}
+.bar .tick.on{color:var(--accent)}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0}
+
+/* Fiche virage */
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:18px;position:sticky;top:14px}
+@media (max-width:980px){.card{position:static}}
+.chead{display:flex;gap:14px;align-items:flex-start}
+.cnum{font-family:var(--display);font-weight:800;font-size:58px;line-height:.85;min-width:56px;text-align:center;font-variant-numeric:tabular-nums}
+.ctitle{font-family:var(--display);font-weight:700;font-size:30px;line-height:1;text-transform:uppercase}
+.cofficial{color:var(--muted);font-size:13px;margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.chip{font-family:var(--display);font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-size:14px;padding:3px 9px;border-radius:999px;border:1px solid var(--rule);background:var(--panel-2)}
+.chip.lvl{color:#14100c;border:0}
+.chip.ov{border-color:#5a4a1a;color:#f2d04c}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin:6px 0 12px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;font-variant-numeric:tabular-nums}
+.steps{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.steps li{border-left:3px solid var(--rule);padding:2px 0 2px 10px}
+.steps li b{display:block;font-family:var(--display);text-transform:uppercase;letter-spacing:.06em;font-size:13px;color:var(--muted)}
+.meter{height:8px;background:var(--rule);border-radius:4px;overflow:hidden;margin-top:4px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--g1),var(--g3))}
+.change{margin-top:14px;background:#251c18;border:1px solid #4a2f24;border-radius:8px;padding:10px 12px;font-size:14px}
+.change b{font-family:var(--display);text-transform:uppercase;letter-spacing:.06em;color:#ffb38f;font-size:13px;display:block}
+.note{margin-top:14px}
+.note label{font-family:var(--display);text-transform:uppercase;letter-spacing:.06em;font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
+.note input,.fiche input{width:100%;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:7px 9px}
+.cnav{display:flex;justify-content:space-between;margin-top:14px;gap:8px}
+.store{font-size:12px;color:var(--muted);margin-top:6px;min-height:1em}
+
+/* Tables */
+.tablewrap{overflow-x:auto;border:1px solid var(--rule);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:860px;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-family:var(--display);text-transform:uppercase;letter-spacing:.06em;font-size:13px;color:var(--muted);background:var(--panel);position:sticky;top:0}
+tbody tr:hover{background:#182025}
+tbody tr{cursor:pointer}
+td.n{font-family:var(--display);font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+td .nm{font-family:var(--display);font-weight:700;font-size:17px;text-transform:uppercase}
+.pill{display:inline-block;font-family:var(--display);font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.04em;padding:1px 8px;border-radius:999px;color:#14100c;white-space:nowrap}
+.side{font-family:var(--display);font-weight:700}
+#changeBody td:nth-child(3),#changeBody td:nth-child(5){white-space:nowrap}
+.mapcard{position:relative}
+.mapcue{position:absolute;left:14px;bottom:56px;background:rgba(10,15,18,.82);border:1px solid var(--rule);border-radius:10px;padding:8px 12px;pointer-events:none;max-width:60%}
+.mapcue .b{font-family:var(--display);font-weight:800;font-size:clamp(20px,3vw,30px);line-height:1;text-transform:uppercase}
+.mapcue .s{font-size:13px;color:var(--muted);margin-top:2px}
+@media (max-width:560px){.mapcue{bottom:auto;top:8px}}
+tr.flip td.after{box-shadow:inset 3px 0 0 var(--kerb)}
+.arrow{color:var(--muted);padding:0 4px}
+.fiche input{min-width:170px}
+.toolsrow{display:flex;gap:10px;align-items:center;margin:0 0 10px;flex-wrap:wrap}
+
+/* Quiz */
+.quiz{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:18px;max-width:760px}
+.qtop{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.qtext{font-family:var(--display);font-weight:700;font-size:26px;line-height:1.15;margin:10px 0 14px;text-wrap:balance}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.opt{background:var(--panel-2);border:1px solid var(--rule);border-radius:8px;padding:11px 12px;text-align:left;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt.ok{border-color:var(--l-afond);background:#163323}
+.opt.ko{border-color:var(--l-fort);background:#3a1a1a}
+.qfb{min-height:48px;margin:12px 0 4px;font-size:15px}
+.qfb b{font-family:var(--display);text-transform:uppercase;letter-spacing:.05em}
+
+/* Principes */
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;counter-reset:r}
+.rule{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 16px}
+.rule h3{font-family:var(--display);font-weight:700;text-transform:uppercase;font-size:19px;margin:0 0 4px;letter-spacing:.02em}
+.rule h3::before{counter-increment:r;content:counter(r,decimal-leading-zero) " ";color:var(--kerb)}
+.rule p{margin:0;color:#cfd8dc;font-size:15px}
+.hyp{max-width:76ch;color:#cfd8dc}
+.hyp li{margin-bottom:6px}
+footer{color:var(--muted);font-size:13px;padding:20px 0 40px;border-top:1px solid var(--rule);margin-top:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow">Kart Center Biscarrosse · Course de Noël · tracé complet 1300 m</div>
+    <h1>Le circuit <span class="rev">à l'envers</span></h1>
+    <p class="lede">Le tour dans le sens anti-horaire, en kart 270cc : chaque virage avec son freinage, sa corde et sa sortie. Deux virages vont piéger tes réflexes du sens normal : le Club-house devient le plus gros freinage du tour, la Ligne droite passe à fond.</p>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="kerb" aria-hidden="true"></div>
+  <div class="wrap">
+    <nav class="jump" aria-label="Sections">
+      <a href="index.html" style="color:var(--accent)">Jouer</a><a href="#carte">Carte et tour mental</a><a href="#fiche">Fiche du tour</a><a href="#change">Ce qui change</a><a href="#quiz">Quiz</a><a href="#principes">Pilotage 270cc</a><a href="#hypotheses">Hypothèses</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="carte" style="padding-top:8px">
+    <div class="grid">
+      <div>
+        <div class="mapcard">
+          <div class="mapcue" aria-hidden="true"><div class="b" id="mcBig">Prêt</div><div class="s" id="mcSmall">54 km/h · départ ligne droite du haut</div></div>
+          <svg id="map" role="img" aria-label="Plan du circuit parcouru en sens inverse avec trajectoire, zones de freinage et virages numérotés"></svg>
+          <div class="maptools">
+            <span class="lg"><i class="sw" style="background:var(--l-fort)"></i>Frein fort</span>
+            <span class="lg"><i class="sw" style="background:var(--l-moyen)"></i>Moyen</span>
+            <span class="lg"><i class="sw" style="background:var(--l-leger)"></i>Léger</span>
+            <span class="lg"><i class="sw" style="background:var(--l-lever)"></i>Lever</span>
+            <span class="lg"><i class="sw" style="background:linear-gradient(90deg,var(--g3),var(--g1))"></i>Plein gaz : le kart pousse fort → peu</span>
+            <span class="lg"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="#fff" stroke="#111" stroke-width="1.5"/></svg>Corde</span>
+            <label class="toggle"><input type="checkbox" id="showNames" checked> Noms</label>
+          </div>
+        </div>
+
+        <div class="player" aria-label="Tour mental">
+          <div class="prow">
+            <button class="btn primary" id="play" type="button">▶ Lancer le tour mental</button>
+            <div class="seg" role="group" aria-label="Vitesse de lecture">
+              <button type="button" data-rate="0.5" aria-pressed="false">×0,5</button>
+              <button type="button" data-rate="0.75" aria-pressed="true">×0,75</button>
+              <button type="button" data-rate="1" aria-pressed="false">×1 temps réel</button>
+            </div>
+            <label class="btn" style="cursor:pointer"><input type="checkbox" id="voice"> Voix</label>
+            <button class="btn" id="restart" type="button">↺ Recommencer</button>
+          </div>
+          <div class="cue" aria-live="polite">
+            <span class="big" id="cueBig">Prêt</span>
+            <span class="small" id="cueSmall">Départ : début de la ligne droite du haut, vers la Cabane.</span>
+            <span class="readout"><b id="kmh">54</b> km/h · <span id="clock">0,0</span> s</span>
+          </div>
+          <div class="bar" id="bar"><div class="track"><div class="fill" id="fill"></div></div></div>
+          <p class="hint">Les yeux fermés, dis les consignes à voix haute en même temps que le kart. À ×1 le tour dure le temps estimé par le modèle. Flèches ← → : virage précédent / suivant.</p>
+        </div>
+      </div>
+
+      <aside class="card" id="card" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <section id="fiche">
+    <h2>Fiche du tour</h2>
+    <p class="sec-intro">Les 13 virages dans l'ordre du sens inverse. Note tes repères visuels de freinage (panneau, vibreur, pneus) dès les essais : ils remplacent les distances du modèle.</p>
+    <div class="toolsrow"><button class="btn" id="copy" type="button">Copier la fiche en texte</button><span class="store" id="copyMsg"></span></div>
+    <div class="tablewrap"><table class="fiche"><thead><tr><th>N°</th><th>Virage</th><th>Sens</th><th>Freinage</th><th>Vitesse</th><th>Corde</th><th>Après</th><th>Mon repère</th></tr></thead><tbody id="ficheBody"></tbody></table></div>
+    <div class="store" id="storeMsg"></div>
+  </section>
+
+  <section id="change">
+    <h2>Ce qui change par rapport au sens normal</h2>
+    <p class="sec-intro">Tu connais le sens normal : pars de là. Les lignes marquées en rouge changent d'intensité de freinage. Si une intensité « sens normal » ne correspond pas à ce que tu vis sur la piste, le modèle se trompe à cet endroit : corrige d'autant la version inverse.</p>
+    <div class="tablewrap"><table><thead><tr><th>Virage</th><th>N° plan</th><th>Sens normal</th><th></th><th>Sens inverse</th><th>À retenir</th></tr></thead><tbody id="changeBody"></tbody></table></div>
+  </section>
+
+  <section id="quiz">
+    <h2>Quiz</h2>
+    <p class="sec-intro">10 questions tirées au hasard : enchaînements, sens des virages, intensités de freinage, placement. Refais des séries jusqu'à 10/10 sans hésiter.</p>
+    <div class="quiz" id="quizBox"></div>
+  </section>
+
+  <section id="principes">
+    <h2>Pilotage 270cc : ce qui compte</h2>
+    <p class="sec-intro">Peu de reprise veut dire que la vitesse perdue se paie sur toute la ligne droite suivante. Le modèle chiffre la valeur de chaque sortie : 2 km/h perdus à la corde du Cœur coûtent environ un quart de seconde.</p>
+    <div class="rules">
+      <div class="rule"><h3>Lever avant de freiner</h3><p>La vitesse se perd en une seconde et se regagne en cinq. Là où un lever suffit (Courbe du 5, Pif-Paf en montée), ne touche pas au frein.</p></div>
+      <div class="rule"><h3>Freiner droit, relâcher avant de braquer</h3><p>Sur un kart de location le freinage porte surtout sur l'arrière. Freinage appuyé en ligne droite, relâché à l'entrée : freiner en tournant fait partir l'arrière.</p></div>
+      <div class="rule"><h3>Trajectoires rondes</h3><p>Grand rayon = vitesse conservée. Un kart qui glisse ou frotte freine : volant calme, mains à 9 h 15, pas de correction inutile.</p></div>
+      <div class="rule"><h3>Corde tardive avant une ligne droite</h3><p>Retour, Ligne droite, Cœur, Cabane, Entrée stands, Descente : sacrifie un peu l'entrée pour sortir plus vite, c'est là que le temps se gagne.</p></div>
+      <div class="rule"><h3>Se placer pour le virage d'après</h3><p>Après la Courbe du 5 reste à gauche, après la Courbe du milieu reste à droite, après le Club-house sors au milieu : chaque fois le virage suivant se prend du côté opposé.</p></div>
+      <div class="rule"><h3>Aspiration</h3><p>Dans la ligne droite du haut et dans l'enchaînement Cabane – ligne droite du bas, colle le kart devant : avec 9 ch, l'aspiration donne plusieurs km/h.</p></div>
+      <div class="rule"><h3>Dépasser aux gros freinages</h3><p>Club-house et Cabane (fins de ligne droite), Cœur et Retour (épingles). Ailleurs, attaquer coûte plus qu'il ne rapporte.</p></div>
+      <div class="rule"><h3>Décembre : pneus froids</h3><p>Les premiers tours, adhérence réduite : freine plus tôt et monte en rythme. La montée après la Descente réduit encore les vitesses du modèle.</p></div>
+    </div>
+  </section>
+
+  <section id="hypotheses">
+    <h2>Hypothèses et limites</h2>
+    <ul class="hyp">
+      <li><b>Tracé :</b> relevé sur le plan officiel du Kart Center (tracé complet 1300 m, piste de 8 m). C'est un dessin, pas un relevé topographique. Échelle calée sur 1300 m ; contrôle : la piste junior ressort à 810 m pour 800 m annoncés.</li>
+      <li><b>Kart :</b> 270cc d'environ 9 ch, 210 kg avec pilote, 1,2 g d'adhérence latérale, freinage 0,8 g, environ 75 km/h en pointe. Le temps au tour (≈ <span id="lapT"></span> s) sert d'ordre de grandeur, pas de référence.</li>
+      <li><b>Relief :</b> le modèle est plat. Les noms « Descente » et « Relevé » indiquent une pente et un dévers : en sens inverse ça monte après la Descente, donc vitesses plus basses et freinages plus doux au Pif-Paf et au Relevé.</li>
+      <li><b>Trajectoire :</b> courbure minimale dans la largeur de piste, une bonne base pour un kart peu puissant. Avant les lignes droites, prends une corde un peu plus tardive que celle dessinée.</li>
+      <li><b>Configuration :</b> on suppose le tracé complet. Si la course utilise une variante (petit « S » dans la ligne droite du haut, tracé court), les virages concernés changent.</li>
+      <li><b>Distances :</b> les débuts de freinage en mètres sont des ordres de grandeur. Recale-les aux essais avec tes repères visuels et note-les dans la fiche.</li>
+    </ul>
+  </section>
+  <footer>Source du tracé : plan officiel du Kart Center Biscarrosse (karting-biscarrosse.com). Vitesses, freinages et temps issus d'une simulation de tour, sens inverse et sens normal.</footer>
+</main>
+
+<script>
+const DATA = {"lap_time":79.2,"length":1245,"scale":0.4154,"track_w_px":19.3,"corners":[{"id":"cabane","num":1,"name":"Cabane","side":"G","apex":[223.4,66.5],"turnin":[252.1,45.0],"exit":"Plein gaz dès la corde, laisse filer le kart à droite : 200 m de plein gaz derrière.","s_apex":188,"s_turnin":173,"s_exit":230,"v_min":59,"r_min":23.0,"angle":90,"brake":{"start":[245.7,48.4],"end":[219.3,72.4],"s0":176,"s1":191,"len":16,"v0":70,"peak":0.63,"level":"moyen","before_apex":12},"sens_ms":206,"kind":"Gauche ~80°, fin de la ligne droite du haut","level":"moyen","apex_type":"tardive","entry":"Freine droit sur le côté droit de la piste, relâche avant de braquer.","stay":null,"change":"Sens normal : droite en sortie de la ligne droite de gauche. Maintenant : gauche en bout de grande ligne droite, donc un vrai point de freinage et de dépassement.","overtake":true,"normal_level":"moyen","normal_side":"D","official":"1"},{"id":"stands","num":2,"name":"Courbe des stands","side":"G","apex":[291.5,308.3],"turnin":[233.5,232.5],"exit":"Puis replace-toi à gauche dans la ligne droite du bas pour préparer le Club-house.","s_apex":300,"s_turnin":260,"s_exit":320,"v_min":67,"r_min":49.9,"angle":40,"brake":null,"sens_ms":157,"kind":"Gauche rapide ~45°","level":"afond","apex_type":"géométrique","entry":"À fond. Une seule corde, volant le plus calme possible.","stay":"gauche","change":"Même intensité qu'en sens normal (à fond), sens de courbe inversé. Attention à l'entrée/sortie des stands adultes ici.","overtake":false,"normal_level":"afond","normal_side":"D","official":"–"},{"id":"clubhouse","num":3,"name":"Club-house","side":"D","apex":[567.1,323.0],"turnin":[532.6,316.3],"exit":"Ne sors pas jusqu'au bord gauche : reste au milieu puis décale-toi à droite, l'Entrée stands arrive 40 m plus loin.","s_apex":419,"s_turnin":404,"s_exit":473,"v_min":43,"r_min":12.2,"angle":100,"brake":{"start":[513.8,320.2],"end":[565.2,321.5],"s0":396,"s1":418,"len":23,"v0":71,"peak":0.8,"level":"fort","before_apex":23},"sens_ms":153,"kind":"Droite ~105°, fin de la ligne droite du bas","level":"fort","apex_type":"tardive","entry":"Arrive à gauche, gros freinage en ligne droite (le plus violent du tour avec le Cœur), relâche avant de braquer.","stay":"milieu puis droite","change":"Piège n°1. Sens normal : gauche moyen. Maintenant : droite en bout de ligne droite à pleine vitesse. Freine nettement plus tôt que ton réflexe.","overtake":true,"normal_level":"moyen","normal_side":"G","official":"10"},{"id":"entree","num":4,"name":"Entrée stands","side":"G","apex":[599.4,451.0],"turnin":[585.2,366.5],"exit":"Gaz tôt, toute la largeur à droite : la ligne droite du bas (gris) part de là.","s_apex":475,"s_turnin":439,"s_exit":504,"v_min":38,"r_min":9.6,"angle":80,"brake":{"start":[590.1,424.1],"end":[599.4,451.0],"s0":463,"s1":475,"len":13,"v0":55,"peak":0.81,"level":"fort","before_apex":12},"sens_ms":203,"kind":"Gauche ~85°","level":"fort","apex_type":"tardive","entry":"Depuis la droite, freinage fort mais court.","stay":null,"change":"Toujours un freinage fort, mais tu arrives moins vite qu'en sens normal (55 au lieu de 62 km/h) : freinage plus court.","overtake":false,"normal_level":"fort","normal_side":"D","official":"9"},{"id":"descente","num":5,"name":"Descente","side":"G","apex":[790.9,446.0],"turnin":[726.7,462.9],"exit":"Sortie critique : derrière, ça MONTE (c'était la descente en sens normal). Avec un 270cc, chaque km/h perdu ici se paie jusqu'au Pif-Paf.","s_apex":557,"s_turnin":529,"s_exit":577,"v_min":51,"r_min":17.0,"angle":85,"brake":{"start":[769.5,456.5],"end":[789.0,447.6],"s0":547,"s1":556,"len":10,"v0":59,"peak":0.68,"level":"fort","before_apex":10},"sens_ms":167,"kind":"Gauche ~80°, au pied de la montée","level":"moyen","apex_type":"tardive","entry":"Un coup de frein franc et court, puis relâche.","stay":null,"change":"Sens normal : gros freinage en bas de la descente. Maintenant : on arrive à plat et on repart en montée. Freine moins, soigne la sortie.","overtake":false,"normal_level":"fort","normal_side":"D","official":"8"},{"id":"pifpaf","num":6,"name":"Pif-Paf","side":"D","apex":[798.5,231.4],"turnin":[809.8,292.6],"exit":"Finis côté droit : l'épingle du Relevé (gauche) se prend depuis la droite.","s_apex":650,"s_turnin":624,"s_exit":670,"v_min":58,"r_min":22.3,"angle":35,"brake":{"start":[799.5,250.5],"end":[798.5,231.4],"s0":642,"s1":650,"len":9,"v0":64,"peak":0.67,"level":"moyen","before_apex":8},"sens_ms":102,"kind":"Enchaînement petite gauche, DROITE, petite gauche (en montée)","level":"leger","apex_type":"une seule corde à droite","entry":"Efface l'enchaînement : ligne la plus droite possible, une seule corde nette à droite. En montée tu arriveras plus lent que le modèle : souvent un simple lever suffit.","stay":"droite","change":"Sens normal : passé en levant le pied, en descente. Maintenant en montée : c'est là qu'un 270cc perd le plus s'il zigzague.","overtake":false,"normal_level":"lever","normal_side":"G","official":"7"},{"id":"releve","num":7,"name":"Relevé","side":"G","apex":[775.0,82.6],"turnin":[809.0,92.6],"exit":"Gaz dès que le kart est aligné vers la descente du Raccord.","s_apex":728,"s_turnin":713,"s_exit":748,"v_min":43,"r_min":12.1,"angle":185,"brake":{"start":[828.8,145.3],"end":[765.7,84.8],"s0":688,"s1":732,"len":44,"v0":62,"peak":0.64,"level":"moyen","before_apex":46,"two_stage":true},"sens_ms":218,"kind":"Épingle gauche ~140°, virage relevé","level":"moyen","apex_type":"tardive","entry":"Freinage droit côté droit, puis retiens un peu : le virage se referme. Reste sur la partie relevée, ne plonge pas à plat à l'intérieur.","stay":null,"change":"Sens normal : freinage fort, on y arrivait lancé. Maintenant on arrive plus lent (montée + Pif-Paf) : freinage plus doux mais plus long.","overtake":false,"normal_level":"fort","normal_side":"D","official":"6"},{"id":"raccord","num":8,"name":"Raccord","side":"D","apex":[675.5,262.8],"turnin":[702.8,239.5],"exit":"Pas de dérive : c'est ici que tu prends la vitesse qui t'emmène au Cœur.","s_apex":818,"s_turnin":803,"s_exit":838,"v_min":59,"r_min":31.7,"angle":110,"brake":null,"sens_ms":165,"kind":"Longue droite en deux temps","level":"afond","apex_type":"longue corde à droite","entry":"À fond. Reste serré à l'intérieur droit sur toute la courbe.","stay":null,"change":"Quasi à fond dans les deux sens (léger lever en sens normal). En inverse c'est une droite : serre l'intérieur tout du long.","overtake":false,"normal_level":"afond","normal_side":"G","official":"–"},{"id":"cinq","num":9,"name":"Courbe du 5","side":"G","apex":[454.4,186.5],"turnin":[544.9,248.2],"exit":"RESTE à gauche : c'est de là que tu freines pour le Cœur, 45 m plus loin.","s_apex":922,"s_turnin":876,"s_exit":976,"v_min":65,"r_min":28.0,"angle":50,"brake":{"start":[472.7,192.5],"end":[449.6,185.9],"s0":914,"s1":924,"len":11,"v0":67,"peak":0.37,"level":"léger","before_apex":8},"sens_ms":92,"kind":"Gauche ~50° (au niveau du virage 5 junior)","level":"lever","apex_type":"précoce","entry":"Gros lever ou effleurement du frein pour rester serré à gauche.","stay":"gauche","change":"Sens normal : à fond. Maintenant il faut lever, sinon tu te retrouves à droite au freinage du Cœur.","overtake":false,"normal_level":"afond","normal_side":"D","official":"(5)"},{"id":"coeur","num":10,"name":"Cœur","side":"D","apex":[290.2,193.0],"turnin":[411.4,188.9],"exit":"La sortie qui vaut le plus : gaz à fond dès que tu vois la sortie, toute la largeur.","s_apex":993,"s_turnin":940,"s_exit":1040,"v_min":30,"r_min":5.8,"angle":170,"brake":{"start":[343.5,205.1],"end":[290.2,193.0],"s0":969,"s1":993,"len":25,"v0":68,"peak":0.78,"level":"fort","before_apex":24},"sens_ms":259,"kind":"Épingle droite ~170°, le point le plus lent du tour","level":"fort","apex_type":"tardive","entry":"Depuis la gauche, freinage le plus long du tour, droit. Le frein agit surtout à l'arrière : relâche AVANT de braquer, sinon tête-à-queue.","stay":null,"change":"Freinage fort dans les deux sens, mais c'est une droite au lieu d'une gauche.","overtake":true,"normal_level":"fort","normal_side":"G","official":"4"},{"id":"milieu","num":11,"name":"Courbe du milieu","side":"D","apex":[535.7,100.3],"turnin":[445.8,108.1],"exit":"RESTE à droite : l'épingle du Retour (gauche) se freine depuis la droite.","s_apex":1109,"s_turnin":1071,"s_exit":1159,"v_min":56,"r_min":20.8,"angle":50,"brake":{"start":[516.8,96.7],"end":[537.9,101.2],"s0":1101,"s1":1110,"len":10,"v0":62,"peak":0.6,"level":"moyen","before_apex":8},"sens_ms":119,"kind":"Droite ~55° (sans nom sur le plan)","level":"leger","apex_type":"géométrique","entry":"Coup de frein bref ou gros lever.","stay":"droite","change":"Sens normal : à fond. Maintenant il faut ralentir un peu et garder la droite.","overtake":false,"normal_level":"afond","normal_side":"G","official":"–"},{"id":"retour","num":12,"name":"Retour","side":"G","apex":[657.5,190.1],"turnin":[552.2,110.0],"exit":"Priorité absolue : cette sortie lance la Ligne droite puis toute la ligne droite du haut.","s_apex":1173,"s_turnin":1117,"s_exit":1193,"v_min":32,"r_min":7.0,"angle":220,"brake":{"start":[620.4,174.4],"end":[659.9,189.8],"s0":1156,"s1":1174,"len":19,"v0":62,"peak":0.78,"level":"fort","before_apex":17},"sens_ms":236,"kind":"Épingle gauche ~125°","level":"fort","apex_type":"tardive","entry":"Depuis la droite, freinage fort et droit.","stay":null,"change":"Fort dans les deux sens. En inverse c'est lui qui décide ta vitesse dans la grande ligne droite.","overtake":true,"normal_level":"fort","normal_side":"D","official":"3"},{"id":"lignedroite","num":13,"name":"Ligne droite","side":"G","apex":[675.7,48.7],"turnin":[689.8,81.2],"exit":"Laisse filer jusqu'au bord droit : entre dans la ligne droite avec toute la largeur. Aspiration derrière le kart devant pour l'attaquer à la Cabane.","s_apex":1238,"s_turnin":1223,"s_exit":13,"v_min":53,"r_min":18.8,"angle":220,"brake":null,"sens_ms":179,"kind":"Gauche ~85°, entrée de la ligne droite du haut","level":"afond","apex_type":"tardive","entry":"À fond. Corde à gauche, ne freine pas par réflexe.","stay":null,"change":"Piège n°2. Sens normal : gros freinage de bout de ligne droite. Maintenant : virage à fond qui lance la ligne droite.","overtake":false,"normal_level":"fort","normal_side":"D","official":"2"}],"profile":[[662.4,38.3,54.2,"T",-0.07,0.0,0.0],[658.3,35.8,54.6,"T",-0.07,0.13,2.0],[654.0,33.6,54.9,"T",-0.07,0.26,4.0],[649.6,31.6,55.2,"T",-0.07,0.4,6.0],[645.2,29.8,55.6,"T",-0.08,0.53,8.0],[640.6,28.2,55.9,"T",-0.08,0.65,10.0],[636.0,26.8,56.3,"T",-0.08,0.78,12.0],[631.4,25.5,56.6,"T",-0.08,0.91,14.0],[626.7,24.4,56.9,"T",-0.08,1.04,16.0],[622.0,23.5,57.3,"T",-0.07,1.16,18.0],[617.2,22.7,57.6,"T",-0.07,1.29,20.0],[612.5,22.0,57.9,"T",-0.07,1.41,22.0],[607.7,21.5,58.3,"T",-0.07,1.54,24.0],[602.9,21.0,58.6,"T",-0.07,1.66,26.0],[598.1,20.7,58.9,"T",-0.07,1.78,28.0],[593.3,20.5,59.2,"T",-0.07,1.91,30.0],[588.5,20.4,59.5,"T",-0.07,2.03,32.0],[583.7,20.3,59.8,"T",-0.07,2.15,34.0],[578.8,20.4,60.1,"T",-0.07,2.27,36.0],[574.0,20.5,60.4,"T",-0.07,2.39,38.0],[569.2,20.6,60.7,"T",-0.07,2.51,40.0],[564.4,20.9,60.9,"T",-0.07,2.63,42.0],[559.6,21.2,61.2,"T",-0.06,2.74,44.0],[554.8,21.5,61.5,"T",-0.06,2.86,46.0],[550.0,21.9,61.7,"T",-0.06,2.98,48.0],[545.2,22.4,62.0,"T",-0.06,3.1,50.0],[540.4,22.8,62.2,"T",-0.06,3.21,52.0],[535.6,23.3,62.5,"T",-0.06,3.33,54.0],[530.8,23.9,62.7,"T",-0.06,3.44,56.0],[526.1,24.4,62.9,"T",-0.06,3.56,58.0],[521.3,24.9,63.2,"T",-0.06,3.67,60.0],[516.5,25.5,63.4,"T",-0.06,3.79,62.0],[511.7,26.1,63.6,"T",-0.05,3.9,64.0],[506.9,26.6,63.8,"T",-0.05,4.01,66.0],[502.1,27.2,64.1,"T",-0.05,4.12,68.0],[497.4,27.7,64.3,"T",-0.05,4.24,70.0],[492.6,28.2,64.5,"T",-0.05,4.35,72.0],[487.8,28.7,64.7,"T",-0.05,4.46,74.0],[483.0,29.1,64.9,"T",-0.05,4.57,76.0],[478.2,29.5,65.0,"T",-0.05,4.68,78.0],[473.4,29.9,65.2,"T",-0.05,4.79,80.0],[468.6,30.2,65.4,"T",-0.04,4.9,82.0],[463.8,30.5,65.6,"T",-0.04,5.01,84.0],[459.0,30.7,65.7,"T",-0.04,5.12,86.0],[454.2,30.8,65.9,"T",-0.04,5.23,88.0],[449.3,30.8,66.1,"T",-0.04,5.34,90.0],[444.5,30.8,66.2,"T",-0.04,5.45,92.0],[439.7,30.8,66.4,"T",-0.04,5.56,94.0],[434.9,30.7,66.6,"T",-0.04,5.67,96.0],[430.1,30.6,66.7,"T",-0.04,5.78,98.0],[425.3,30.4,66.9,"T",-0.04,5.88,100.0],[420.5,30.2,67.0,"T",-0.04,5.99,102.0],[415.6,30.0,67.2,"T",-0.04,6.1,104.0],[410.8,29.8,67.3,"T",-0.04,6.21,106.0],[406.0,29.6,67.5,"T",-0.04,6.31,108.0],[401.2,29.3,67.6,"T",-0.04,6.42,110.0],[396.4,29.1,67.7,"T",-0.04,6.53,112.0],[391.6,28.8,67.9,"T",-0.04,6.63,114.0],[386.8,28.6,68.0,"T",-0.04,6.74,116.0],[382.0,28.3,68.1,"T",-0.03,6.84,118.0],[377.2,28.1,68.3,"T",-0.03,6.95,120.0],[372.4,27.9,68.4,"T",-0.03,7.06,122.0],[367.6,27.7,68.5,"T",-0.03,7.16,124.0],[362.7,27.6,68.6,"T",-0.03,7.27,126.0],[357.9,27.5,68.8,"T",-0.03,7.37,128.0],[353.1,27.4,68.9,"T",-0.03,7.48,130.0],[348.3,27.4,69.0,"T",-0.03,7.58,132.0],[343.5,27.4,69.1,"T",-0.03,7.68,134.0],[338.7,27.5,69.2,"T",-0.03,7.79,136.0],[333.9,27.6,69.3,"T",-0.03,7.89,138.0],[329.1,27.8,69.4,"T",-0.03,8.0,140.0],[324.2,28.1,69.5,"T",-0.03,8.1,142.0],[319.4,28.4,69.6,"T",-0.02,8.2,144.0],[314.6,28.9,69.7,"T",-0.02,8.31,146.0],[309.9,29.4,69.8,"T",-0.02,8.41,148.0],[305.1,30.0,69.8,"T",-0.02,8.51,150.0],[300.3,30.6,69.9,"T",-0.02,8.62,152.0],[295.6,31.4,70.0,"T",-0.02,8.72,154.0],[290.8,32.3,70.1,"T",-0.02,8.82,156.0],[286.1,33.3,70.1,"T",-0.02,8.92,158.0],[281.4,34.5,70.2,"T",-0.01,9.03,160.0],[276.8,35.7,70.2,"T",-0.01,9.13,162.0],[272.2,37.1,70.3,"T",-0.01,9.23,164.0],[267.6,38.6,70.3,"T",-0.01,9.33,166.0],[263.1,40.3,70.3,"T",-0.01,9.44,168.0],[258.6,42.1,70.4,"T",-0.0,9.54,170.0],[254.2,44.0,70.4,"T",0.0,9.64,172.0],[249.9,46.1,70.4,"T",0.01,9.74,174.0],[245.7,48.4,70.3,"B",0.53,9.85,176.0],[241.5,50.9,68.2,"B",0.62,9.95,178.0],[237.5,53.6,65.9,"B",0.58,10.06,180.0],[233.7,56.4,63.7,"B",0.51,10.17,182.0],[230.0,59.5,61.7,"B",0.41,10.28,184.0],[226.5,62.9,60.1,"B",0.29,10.4,186.0],[223.4,66.5,59.3,"L",0.08,10.52,188.0],[220.5,70.4,59.0,"L",0.05,10.64,190.0],[218.1,74.5,58.8,"T",0.01,10.76,192.0],[216.0,78.9,58.8,"T",-0.01,10.88,194.0],[214.1,83.3,58.9,"T",-0.03,11.01,196.0],[212.6,87.9,59.0,"T",-0.04,11.13,198.0],[211.3,92.5,59.2,"T",-0.05,11.25,200.0],[210.2,97.2,59.4,"T",-0.05,11.37,202.0],[209.3,101.9,59.7,"T",-0.06,11.49,204.0],[208.5,106.7,59.9,"T",-0.06,11.61,206.0],[208.0,111.5,60.2,"T",-0.06,11.73,208.0],[207.6,116.3,60.4,"T",-0.06,11.85,210.0],[207.4,121.1,60.6,"T",-0.06,11.97,212.0],[207.2,125.9,60.9,"T",-0.06,12.09,214.0],[207.3,130.7,61.1,"T",-0.06,12.21,216.0],[207.4,135.5,61.4,"T",-0.06,12.33,218.0],[207.7,140.3,61.6,"T",-0.06,12.44,220.0],[208.1,145.1,61.8,"T",-0.06,12.56,222.0],[208.6,149.9,62.1,"T",-0.06,12.68,224.0],[209.2,154.7,62.3,"T",-0.05,12.79,226.0],[210.0,159.4,62.5,"T",-0.05,12.91,228.0],[210.8,164.2,62.7,"T",-0.05,13.02,230.0],[211.7,168.9,62.9,"T",-0.05,13.14,232.0],[212.7,173.6,63.2,"T",-0.05,13.25,234.0],[213.9,178.3,63.4,"T",-0.05,13.37,236.0],[215.1,183.0,63.6,"T",-0.05,13.48,238.0],[216.4,187.6,63.8,"T",-0.05,13.59,240.0],[217.7,192.2,64.0,"T",-0.05,13.71,242.0],[219.2,196.8,64.2,"T",-0.05,13.82,244.0],[220.7,201.4,64.4,"T",-0.05,13.93,246.0],[222.3,205.9,64.5,"T",-0.05,14.04,248.0],[224.0,210.4,64.7,"T",-0.05,14.15,250.0],[225.7,214.9,64.9,"T",-0.05,14.27,252.0],[227.5,219.4,65.1,"T",-0.04,14.38,254.0],[229.4,223.8,65.3,"T",-0.04,14.49,256.0],[231.4,228.2,65.4,"T",-0.04,14.6,258.0],[233.5,232.5,65.6,"T",-0.04,14.71,260.0],[235.6,236.9,65.8,"T",-0.04,14.82,262.0],[237.8,241.1,65.9,"T",-0.04,14.93,264.0],[240.0,245.4,66.1,"T",-0.04,15.04,266.0],[242.4,249.6,66.2,"T",-0.04,15.14,268.0],[244.8,253.8,66.4,"T",-0.04,15.25,270.0],[247.3,257.9,66.5,"T",-0.04,15.36,272.0],[249.9,262.0,66.6,"T",-0.04,15.47,274.0],[252.5,266.0,66.8,"T",-0.03,15.58,276.0],[255.3,269.9,66.9,"T",-0.03,15.69,278.0],[258.1,273.8,67.0,"T",-0.03,15.79,280.0],[261.0,277.7,67.2,"T",-0.03,15.9,282.0],[264.0,281.5,67.3,"T",-0.03,16.01,284.0],[267.0,285.2,67.4,"T",-0.03,16.11,286.0],[270.2,288.8,67.5,"T",-0.03,16.22,288.0],[273.5,292.3,67.6,"T",-0.02,16.33,290.0],[276.9,295.7,67.7,"T",-0.02,16.43,292.0],[280.3,299.1,67.7,"T",-0.02,16.54,294.0],[283.9,302.3,67.8,"T",-0.01,16.65,296.0],[287.6,305.3,67.9,"T",-0.01,16.75,298.0],[291.5,308.3,67.9,"T",-0.01,16.86,300.0],[295.4,311.0,67.9,"T",-0.01,16.97,302.0],[299.5,313.6,68.0,"T",-0.01,17.07,304.0],[303.6,316.1,68.0,"T",-0.01,17.18,306.0],[307.8,318.4,68.1,"T",-0.02,17.28,308.0],[312.2,320.5,68.1,"T",-0.02,17.39,310.0],[316.5,322.5,68.2,"T",-0.02,17.49,312.0],[321.0,324.4,68.3,"T",-0.02,17.6,314.0],[325.4,326.2,68.4,"T",-0.02,17.71,316.0],[330.0,327.8,68.4,"T",-0.02,17.81,318.0],[334.5,329.3,68.5,"T",-0.02,17.92,320.0],[339.1,330.7,68.6,"T",-0.02,18.02,322.0],[343.8,332.0,68.7,"T",-0.02,18.13,324.0],[348.4,333.3,68.8,"T",-0.02,18.23,326.0],[353.1,334.4,68.9,"T",-0.02,18.34,328.0],[357.8,335.4,69.0,"T",-0.02,18.44,330.0],[362.5,336.3,69.1,"T",-0.02,18.54,332.0],[367.3,337.1,69.2,"T",-0.02,18.65,334.0],[372.0,337.8,69.3,"T",-0.02,18.75,336.0],[376.8,338.5,69.4,"T",-0.02,18.86,338.0],[381.6,339.0,69.4,"T",-0.02,18.96,340.0],[386.4,339.5,69.5,"T",-0.02,19.06,342.0],[391.2,339.9,69.6,"T",-0.02,19.17,344.0],[396.0,340.2,69.7,"T",-0.02,19.27,346.0],[400.8,340.4,69.8,"T",-0.02,19.37,348.0],[405.6,340.5,69.9,"T",-0.02,19.48,350.0],[410.4,340.5,69.9,"T",-0.02,19.58,352.0],[415.3,340.4,70.0,"T",-0.02,19.68,354.0],[420.1,340.3,70.1,"T",-0.02,19.79,356.0],[424.9,340.0,70.2,"T",-0.02,19.89,358.0],[429.7,339.7,70.3,"T",-0.02,19.99,360.0],[434.5,339.3,70.3,"T",-0.02,20.09,362.0],[439.3,338.8,70.4,"T",-0.02,20.2,364.0],[444.0,338.2,70.5,"T",-0.02,20.3,366.0],[448.8,337.6,70.6,"T",-0.02,20.4,368.0],[453.6,336.9,70.6,"T",-0.02,20.5,370.0],[458.3,336.1,70.7,"T",-0.02,20.6,372.0],[463.1,335.2,70.8,"T",-0.02,20.71,374.0],[467.8,334.2,70.8,"T",-0.02,20.81,376.0],[472.5,333.2,70.9,"T",-0.01,20.91,378.0],[477.1,332.0,70.9,"T",-0.01,21.01,380.0],[481.8,330.7,71.0,"T",-0.01,21.11,382.0],[486.4,329.3,71.0,"T",-0.01,21.21,384.0],[491.0,327.8,71.1,"T",-0.02,21.31,386.0],[495.5,326.2,71.1,"T",-0.02,21.42,388.0],[500.1,324.6,71.2,"T",-0.02,21.52,390.0],[504.6,323.1,71.3,"T",-0.02,21.62,392.0],[509.2,321.6,71.4,"T",-0.01,21.72,394.0],[513.8,320.2,71.4,"B",0.8,21.82,396.0],[518.5,319.0,68.5,"B",0.78,21.92,398.0],[523.1,317.9,65.6,"B",0.75,22.03,400.0],[527.9,317.0,62.6,"B",0.73,22.14,402.0],[532.6,316.3,59.6,"B",0.71,22.26,404.0],[537.4,315.8,56.5,"B",0.68,22.38,406.0],[542.2,315.6,53.5,"B",0.64,22.51,408.0],[547.0,315.8,50.4,"B",0.59,22.64,410.0],[551.8,316.4,47.4,"B",0.47,22.79,412.0],[556.5,317.4,45.0,"B",0.35,22.94,414.0],[561.0,319.1,43.4,"L",0.05,23.1,416.0],[565.2,321.5,43.1,"L",0.03,23.27,418.0],[568.9,324.6,43.0,"T",-0.04,23.44,420.0],[572.0,328.2,43.3,"T",-0.08,23.61,422.0],[574.7,332.2,43.8,"T",-0.11,23.77,424.0],[577.0,336.4,44.4,"T",-0.12,23.94,426.0],[579.0,340.8,45.1,"T",-0.12,24.1,428.0],[580.6,345.4,45.8,"T",-0.13,24.26,430.0],[582.0,350.0,46.5,"T",-0.13,24.41,432.0],[583.1,354.7,47.2,"T",-0.13,24.57,434.0],[584.1,359.4,47.9,"T",-0.12,24.72,436.0],[584.8,364.1,48.5,"T",-0.12,24.87,438.0],[585.5,368.9,49.2,"T",-0.12,25.02,440.0],[586.0,373.7,49.8,"T",-0.12,25.16,442.0],[586.4,378.5,50.4,"T",-0.12,25.31,444.0],[586.8,383.3,51.0,"T",-0.11,25.45,446.0],[587.1,388.1,51.5,"T",-0.11,25.59,448.0],[587.4,392.9,52.1,"T",-0.11,25.73,450.0],[587.7,397.7,52.6,"T",-0.11,25.87,452.0],[588.0,402.5,53.1,"T",-0.1,26.0,454.0],[588.3,407.3,53.6,"T",-0.1,26.14,456.0],[588.7,412.1,54.1,"T",-0.1,26.27,458.0],[589.2,416.9,54.5,"T",-0.09,26.41,460.0],[589.8,421.7,54.9,"T",-0.09,26.54,462.0],[590.5,426.4,55.0,"B",0.81,26.67,464.0],[591.4,431.2,51.1,"B",0.79,26.8,466.0],[592.4,435.9,47.1,"B",0.74,26.95,468.0],[593.8,440.5,43.1,"B",0.6,27.1,470.0],[595.5,445.0,39.8,"B",0.28,27.27,472.0],[597.8,449.2,38.4,"L",0.04,27.46,474.0],[601.2,452.6,38.1,"T",-0.02,27.64,476.0],[605.2,455.2,38.3,"T",-0.11,27.83,478.0],[609.6,457.2,39.2,"T",-0.16,28.02,480.0],[614.2,458.8,40.2,"T",-0.17,28.2,482.0],[618.8,460.1,41.2,"T",-0.16,28.38,484.0],[623.5,461.3,42.2,"T",-0.16,28.55,486.0],[628.2,462.2,43.1,"T",-0.15,28.72,488.0],[632.9,463.0,44.0,"T",-0.15,28.89,490.0],[637.7,463.6,44.9,"T",-0.15,29.05,492.0],[642.5,464.1,45.7,"T",-0.14,29.21,494.0],[647.3,464.4,46.5,"T",-0.14,29.37,496.0],[652.1,464.7,47.2,"T",-0.13,29.52,498.0],[656.9,464.9,47.9,"T",-0.13,29.68,500.0],[661.7,465.0,48.6,"T",-0.13,29.82,502.0],[666.5,465.0,49.2,"T",-0.12,29.97,504.0],[671.4,464.9,49.9,"T",-0.12,30.12,506.0],[676.2,464.8,50.5,"T",-0.12,30.26,508.0],[681.0,464.7,51.0,"T",-0.11,30.4,510.0],[685.8,464.6,51.6,"T",-0.11,30.55,512.0],[690.6,464.4,52.2,"T",-0.11,30.68,514.0],[695.4,464.2,52.7,"T",-0.11,30.82,516.0],[700.2,464.1,53.2,"T",-0.1,30.96,518.0],[705.0,463.9,53.7,"T",-0.1,31.09,520.0],[709.9,463.7,54.1,"T",-0.1,31.23,522.0],[714.7,463.5,54.6,"T",-0.1,31.36,524.0],[719.5,463.3,55.0,"T",-0.09,31.49,526.0],[724.3,463.0,55.5,"T",-0.09,31.62,528.0],[729.1,462.7,55.9,"T",-0.09,31.75,530.0],[733.9,462.3,56.3,"T",-0.09,31.88,532.0],[738.7,461.9,56.7,"T",-0.08,32.01,534.0],[743.5,461.3,57.0,"T",-0.08,32.14,536.0],[748.2,460.7,57.4,"T",-0.08,32.26,538.0],[753.0,460.0,57.7,"T",-0.08,32.39,540.0],[757.7,459.2,58.1,"T",-0.07,32.51,542.0],[762.5,458.2,58.4,"T",-0.07,32.63,544.0],[767.2,457.1,58.7,"T",-0.06,32.76,546.0],[771.8,455.9,57.3,"B",0.68,32.88,548.0],[776.4,454.4,54.4,"B",0.54,33.01,550.0],[780.8,452.6,52.0,"B",0.3,33.14,552.0],[785.1,450.3,51.0,"L",0.06,33.28,554.0],[789.0,447.6,50.7,"L",0.02,33.42,556.0],[792.6,444.3,50.7,"T",-0.03,33.56,558.0],[795.8,440.7,50.9,"T",-0.06,33.71,560.0],[798.7,436.9,51.2,"T",-0.08,33.85,562.0],[801.3,432.9,51.6,"T",-0.09,33.99,564.0],[803.8,428.7,52.0,"T",-0.09,34.13,566.0],[806.0,424.4,52.5,"T",-0.09,34.27,568.0],[808.0,420.1,52.9,"T",-0.09,34.4,570.0],[809.8,415.6,53.4,"T",-0.09,34.54,572.0],[811.5,411.1,53.8,"T",-0.09,34.67,574.0],[813.0,406.5,54.2,"T",-0.09,34.81,576.0],[814.4,401.9,54.6,"T",-0.09,34.94,578.0],[815.6,397.2,55.0,"T",-0.08,35.07,580.0],[816.6,392.5,55.4,"T",-0.08,35.2,582.0],[817.5,387.8,55.8,"T",-0.08,35.33,584.0],[818.2,383.0,56.2,"T",-0.08,35.46,586.0],[818.8,378.3,56.5,"T",-0.08,35.59,588.0],[819.2,373.5,56.9,"T",-0.08,35.71,590.0],[819.5,368.7,57.2,"T",-0.08,35.84,592.0],[819.7,363.9,57.6,"T",-0.08,35.97,594.0],[819.8,359.0,57.9,"T",-0.07,36.09,596.0],[819.7,354.2,58.2,"T",-0.07,36.22,598.0],[819.5,349.4,58.5,"T",-0.07,36.34,600.0],[819.2,344.6,58.8,"T",-0.07,36.46,602.0],[818.8,339.8,59.1,"T",-0.07,36.58,604.0],[818.3,335.0,59.4,"T",-0.07,36.71,606.0],[817.7,330.3,59.7,"T",-0.07,36.83,608.0],[817.0,325.5,60.0,"T",-0.07,36.95,610.0],[816.2,320.8,60.3,"T",-0.07,37.07,612.0],[815.3,316.0,60.6,"T",-0.06,37.19,614.0],[814.3,311.3,60.8,"T",-0.06,37.31,616.0],[813.2,306.6,61.1,"T",-0.06,37.42,618.0],[812.1,301.9,61.4,"T",-0.06,37.54,620.0],[811.0,297.3,61.6,"T",-0.06,37.66,622.0],[809.8,292.6,61.9,"T",-0.06,37.77,624.0],[808.5,287.9,62.2,"T",-0.06,37.89,626.0],[807.3,283.3,62.4,"T",-0.06,38.01,628.0],[806.0,278.6,62.6,"T",-0.06,38.12,630.0],[804.8,274.0,62.9,"T",-0.06,38.24,632.0],[803.6,269.3,63.1,"T",-0.06,38.35,634.0],[802.4,264.6,63.3,"T",-0.05,38.47,636.0],[801.3,260.0,63.5,"T",-0.05,38.58,638.0],[800.3,255.3,63.7,"T",-0.04,38.69,640.0],[799.5,250.5,63.9,"B",0.27,38.81,642.0],[798.7,245.8,62.0,"B",0.58,38.92,644.0],[798.3,241.0,59.8,"B",0.38,39.04,646.0],[798.2,236.2,58.5,"L",0.08,39.16,648.0],[798.5,231.4,58.1,"L",0.05,39.28,650.0],[799.3,226.6,58.0,"T",-0.01,39.4,652.0],[800.5,221.9,58.1,"T",-0.05,39.53,654.0],[801.9,217.3,58.3,"T",-0.06,39.65,656.0],[803.5,212.8,58.6,"T",-0.07,39.78,658.0],[805.2,208.3,58.9,"T",-0.07,39.9,660.0],[807.0,203.8,59.2,"T",-0.07,40.02,662.0],[808.9,199.4,59.5,"T",-0.07,40.14,664.0],[810.8,195.0,59.8,"T",-0.07,40.26,666.0],[812.7,190.6,60.1,"T",-0.07,40.38,668.0],[814.7,186.2,60.4,"T",-0.07,40.5,670.0],[816.6,181.8,60.7,"T",-0.07,40.62,672.0],[818.5,177.3,61.0,"T",-0.06,40.74,674.0],[820.3,172.9,61.2,"T",-0.06,40.86,676.0],[822.1,168.4,61.5,"T",-0.06,40.98,678.0],[823.7,163.9,61.7,"T",-0.05,41.09,680.0],[825.2,159.3,61.9,"T",-0.05,41.21,682.0],[826.6,154.7,62.1,"T",-0.04,41.33,684.0],[827.8,150.0,62.3,"T",-0.03,41.44,686.0],[828.8,145.3,62.4,"B",0.25,41.56,688.0],[829.6,140.6,60.6,"B",0.62,41.67,690.0],[830.0,135.8,58.0,"B",0.56,41.79,692.0],[830.2,131.0,55.6,"B",0.49,41.92,694.0],[830.0,126.1,53.4,"B",0.4,42.05,696.0],[829.3,121.4,51.6,"B",0.21,42.18,698.0],[828.1,116.7,50.9,"L",0.06,42.33,700.0],[826.3,112.2,50.6,"L",0.04,42.47,702.0],[824.0,108.0,50.5,"T",-0.0,42.61,704.0],[821.2,104.1,50.5,"T",-0.03,42.75,706.0],[818.1,100.4,50.7,"T",-0.05,42.89,708.0],[814.7,97.1,51.0,"T",-0.06,43.04,710.0],[810.9,94.0,51.3,"T",-0.06,43.18,712.0],[807.0,91.3,51.6,"T",-0.06,43.32,714.0],[802.8,88.9,51.9,"T",-0.06,43.46,716.0],[798.4,86.8,52.1,"T",-0.05,43.6,718.0],[793.9,85.1,52.4,"T",-0.04,43.73,720.0],[789.3,83.8,52.4,"B",0.52,43.87,722.0],[784.6,82.9,49.8,"B",0.51,44.01,724.0],[779.8,82.5,47.2,"B",0.46,44.16,726.0],[775.0,82.6,44.9,"B",0.27,44.31,728.0],[770.2,83.3,43.5,"B",0.12,44.47,730.0],[765.7,84.8,43.0,"L",0.05,44.64,732.0],[761.5,87.1,42.8,"T",-0.03,44.81,734.0],[757.7,90.1,43.1,"T",-0.08,44.97,736.0],[754.2,93.5,43.6,"T",-0.11,45.14,738.0],[751.2,97.2,44.3,"T",-0.12,45.31,740.0],[748.4,101.1,45.0,"T",-0.13,45.47,742.0],[745.9,105.2,45.7,"T",-0.13,45.63,744.0],[743.6,109.5,46.4,"T",-0.13,45.78,746.0],[741.5,113.8,47.1,"T",-0.13,45.94,748.0],[739.7,118.2,47.8,"T",-0.12,46.09,750.0],[737.9,122.7,48.4,"T",-0.12,46.24,752.0],[736.4,127.3,49.1,"T",-0.12,46.39,754.0],[734.9,131.9,49.7,"T",-0.12,46.53,756.0],[733.6,136.5,50.3,"T",-0.12,46.68,758.0],[732.4,141.2,50.9,"T",-0.11,46.82,760.0],[731.3,145.9,51.4,"T",-0.11,46.96,762.0],[730.2,150.6,52.0,"T",-0.11,47.1,764.0],[729.2,155.3,52.5,"T",-0.11,47.24,766.0],[728.3,160.0,53.0,"T",-0.1,47.38,768.0],[727.3,164.7,53.5,"T",-0.1,47.51,770.0],[726.4,169.4,54.0,"T",-0.1,47.65,772.0],[725.5,174.2,54.4,"T",-0.1,47.78,774.0],[724.6,178.9,54.9,"T",-0.09,47.91,776.0],[723.6,183.6,55.3,"T",-0.09,48.04,778.0],[722.7,188.3,55.7,"T",-0.09,48.17,780.0],[721.6,193.0,56.1,"T",-0.09,48.3,782.0],[720.5,197.7,56.5,"T",-0.08,48.43,784.0],[719.3,202.4,56.9,"T",-0.08,48.56,786.0],[718.0,207.0,57.2,"T",-0.08,48.68,788.0],[716.6,211.6,57.6,"T",-0.07,48.81,790.0],[715.0,216.2,57.9,"T",-0.07,48.93,792.0],[713.3,220.6,58.2,"T",-0.06,49.06,794.0],[711.3,225.1,58.4,"T",-0.05,49.18,796.0],[709.2,229.4,58.7,"T",-0.04,49.31,798.0],[706.8,233.6,58.8,"T",-0.04,49.43,800.0],[704.2,237.6,59.0,"T",-0.03,49.55,802.0],[701.3,241.5,59.1,"T",-0.03,49.67,804.0],[698.2,245.1,59.2,"T",-0.03,49.79,806.0],[694.9,248.6,59.3,"T",-0.03,49.92,808.0],[691.3,251.8,59.5,"T",-0.04,50.04,810.0],[687.6,254.9,59.6,"T",-0.04,50.16,812.0],[683.7,257.7,59.8,"T",-0.04,50.28,814.0],[679.7,260.3,59.9,"T",-0.04,50.4,816.0],[675.5,262.8,60.1,"T",-0.04,50.52,818.0],[671.2,265.0,60.3,"T",-0.04,50.64,820.0],[666.9,267.0,60.5,"T",-0.04,50.76,822.0],[662.4,268.8,60.7,"T",-0.04,50.88,824.0],[657.9,270.4,60.9,"T",-0.04,51.0,826.0],[653.3,271.9,61.1,"T",-0.04,51.11,828.0],[648.6,273.1,61.2,"T",-0.04,51.23,829.9],[643.9,274.1,61.4,"T",-0.04,51.35,831.9],[639.2,275.0,61.6,"T",-0.04,51.47,833.9],[634.4,275.6,61.8,"T",-0.04,51.58,835.9],[629.6,276.1,61.9,"T",-0.04,51.7,837.9],[624.8,276.3,62.1,"T",-0.04,51.82,839.9],[620.0,276.4,62.3,"T",-0.04,51.93,841.9],[615.2,276.2,62.4,"T",-0.04,52.05,843.9],[610.4,275.9,62.6,"T",-0.04,52.16,845.9],[605.6,275.4,62.8,"T",-0.04,52.28,847.9],[600.8,274.7,62.9,"T",-0.03,52.39,849.9],[596.1,273.8,63.0,"T",-0.03,52.51,851.9],[591.4,272.7,63.2,"T",-0.03,52.62,853.9],[586.8,271.3,63.3,"T",-0.03,52.73,855.9],[582.2,269.8,63.4,"T",-0.03,52.85,857.9],[577.7,268.1,63.5,"T",-0.03,52.96,859.9],[573.3,266.2,63.6,"T",-0.03,53.08,861.9],[569.0,264.1,63.7,"T",-0.03,53.19,863.9],[564.7,261.8,63.9,"T",-0.03,53.3,865.9],[560.6,259.3,64.0,"T",-0.04,53.41,867.9],[556.6,256.7,64.1,"T",-0.04,53.53,869.9],[552.6,254.0,64.3,"T",-0.04,53.64,871.9],[548.7,251.1,64.5,"T",-0.04,53.75,873.9],[544.9,248.2,64.6,"T",-0.05,53.86,875.9],[541.1,245.2,64.8,"T",-0.05,53.97,877.9],[537.4,242.1,65.0,"T",-0.05,54.08,879.9],[533.7,239.0,65.2,"T",-0.05,54.19,881.9],[530.1,235.9,65.4,"T",-0.05,54.31,883.9],[526.4,232.7,65.5,"T",-0.05,54.42,885.9],[522.8,229.6,65.7,"T",-0.05,54.53,887.9],[519.2,226.4,65.9,"T",-0.04,54.63,889.9],[515.6,223.2,66.1,"T",-0.04,54.74,891.9],[511.9,220.1,66.2,"T",-0.04,54.85,893.9],[508.3,217.0,66.4,"T",-0.04,54.96,895.9],[504.6,213.9,66.6,"T",-0.04,55.07,897.9],[500.8,210.9,66.7,"T",-0.04,55.18,899.9],[497.0,207.9,66.8,"T",-0.03,55.29,901.9],[493.2,205.0,67.0,"T",-0.03,55.39,903.9],[489.2,202.2,67.1,"T",-0.03,55.5,905.9],[485.2,199.6,67.2,"T",-0.02,55.61,907.9],[481.1,197.0,67.2,"T",-0.01,55.72,909.9],[476.9,194.7,67.3,"T",-0.0,55.82,911.9],[472.7,192.5,67.3,"L",0.02,55.93,913.9],[468.2,190.5,67.0,"B",0.37,56.04,915.9],[463.7,188.9,65.8,"L",0.15,56.14,917.9],[459.1,187.5,65.3,"L",0.09,56.25,919.9],[454.4,186.5,65.0,"L",0.05,56.36,921.9],[449.6,185.9,64.8,"L",0.02,56.48,923.9],[444.8,185.5,64.8,"T",-0.0,56.59,925.9],[440.0,185.5,64.8,"T",-0.01,56.7,927.9],[435.2,185.6,64.8,"T",-0.02,56.81,929.9],[430.4,185.9,64.9,"T",-0.03,56.92,931.9],[425.6,186.5,65.1,"T",-0.03,57.03,933.9],[420.8,187.1,65.2,"T",-0.04,57.14,935.9],[416.1,187.9,65.3,"T",-0.04,57.25,937.9],[411.4,188.9,65.5,"T",-0.04,57.36,939.9],[406.7,189.9,65.7,"T",-0.04,57.47,941.9],[402.0,191.0,65.8,"T",-0.04,57.58,943.9],[397.3,192.1,66.0,"T",-0.04,57.69,945.9],[392.6,193.3,66.1,"T",-0.04,57.8,947.9],[388.0,194.6,66.3,"T",-0.04,57.91,949.9],[383.3,195.8,66.5,"T",-0.04,58.02,951.9],[378.7,197.1,66.6,"T",-0.04,58.12,953.9],[374.0,198.3,66.8,"T",-0.04,58.23,955.9],[369.4,199.6,66.9,"T",-0.04,58.34,957.9],[364.7,200.7,67.1,"T",-0.04,58.45,959.9],[360.0,201.9,67.2,"T",-0.04,58.56,961.9],[355.3,202.9,67.4,"T",-0.03,58.66,963.9],[350.6,203.9,67.5,"T",-0.03,58.77,965.9],[345.9,204.7,67.6,"T",-0.02,58.88,967.9],[341.1,205.5,67.3,"B",0.78,58.98,969.9],[336.3,206.0,64.3,"B",0.76,59.09,971.9],[331.5,206.4,61.2,"B",0.74,59.2,973.9],[326.7,206.6,58.1,"B",0.73,59.32,975.9],[321.9,206.5,54.8,"B",0.73,59.45,977.9],[317.1,206.1,51.3,"B",0.73,59.58,979.9],[312.4,205.4,47.6,"B",0.73,59.73,981.9],[307.6,204.4,43.5,"B",0.71,59.88,983.9],[303.0,203.0,39.2,"B",0.67,60.05,985.9],[298.6,201.2,34.9,"B",0.48,60.24,987.9],[294.5,198.6,31.7,"B",0.24,60.45,989.9],[291.2,195.2,29.8,"L",0.03,60.68,991.9],[289.6,190.7,29.5,"C",-0.02,60.92,993.9],[289.7,185.9,30.1,"T",-0.15,61.17,995.9],[291.1,181.3,31.5,"T",-0.19,61.4,997.9],[293.1,176.9,33.0,"T",-0.21,61.63,999.9],[295.7,172.8,34.6,"T",-0.2,61.84,1001.9],[298.6,169.0,36.0,"T",-0.2,62.05,1003.9],[301.8,165.4,37.4,"T",-0.19,62.25,1005.9],[305.3,162.1,38.6,"T",-0.18,62.44,1007.9],[308.9,158.9,39.8,"T",-0.17,62.63,1009.9],[312.7,156.0,40.8,"T",-0.17,62.81,1011.9],[316.7,153.3,41.8,"T",-0.16,62.98,1013.9],[320.8,150.7,42.8,"T",-0.16,63.15,1015.9],[325.0,148.4,43.7,"T",-0.15,63.32,1017.9],[329.2,146.1,44.6,"T",-0.15,63.48,1019.9],[333.6,144.0,45.4,"T",-0.14,63.64,1021.9],[337.9,142.0,46.2,"T",-0.14,63.8,1023.9],[342.4,140.1,46.9,"T",-0.13,63.96,1025.9],[346.8,138.3,47.6,"T",-0.13,64.11,1027.9],[351.3,136.6,48.3,"T",-0.13,64.26,1029.9],[355.9,135.0,49.0,"T",-0.12,64.41,1031.9],[360.4,133.4,49.6,"T",-0.12,64.56,1033.9],[365.0,131.9,50.2,"T",-0.12,64.7,1035.9],[369.6,130.5,50.8,"T",-0.11,64.84,1037.9],[374.2,129.1,51.4,"T",-0.11,64.98,1039.9],[378.8,127.7,51.9,"T",-0.11,65.12,1041.9],[383.4,126.4,52.5,"T",-0.11,65.26,1043.9],[388.1,125.0,53.0,"T",-0.1,65.4,1045.9],[392.7,123.7,53.5,"T",-0.1,65.53,1047.9],[397.3,122.4,53.9,"T",-0.1,65.67,1049.9],[402.0,121.1,54.4,"T",-0.1,65.8,1051.9],[406.6,119.8,54.9,"T",-0.09,65.93,1053.9],[411.2,118.4,55.3,"T",-0.09,66.07,1055.9],[415.8,117.1,55.7,"T",-0.09,66.2,1057.9],[420.4,115.7,56.1,"T",-0.09,66.32,1059.9],[425.1,114.3,56.5,"T",-0.09,66.45,1061.9],[429.7,112.9,56.9,"T",-0.09,66.58,1063.9],[434.3,111.5,57.3,"T",-0.08,66.71,1065.9],[438.9,110.1,57.7,"T",-0.08,66.83,1067.9],[443.5,108.8,58.0,"T",-0.08,66.96,1069.9],[448.1,107.4,58.4,"T",-0.08,67.08,1071.9],[452.8,106.2,58.7,"T",-0.08,67.2,1073.9],[457.4,104.9,59.0,"T",-0.07,67.33,1075.9],[462.1,103.7,59.3,"T",-0.07,67.45,1077.9],[466.8,102.6,59.6,"T",-0.07,67.57,1079.9],[471.5,101.6,59.9,"T",-0.07,67.69,1081.9],[476.2,100.6,60.2,"T",-0.07,67.81,1083.9],[480.9,99.7,60.5,"T",-0.06,67.93,1085.9],[485.7,98.9,60.8,"T",-0.06,68.05,1087.9],[490.4,98.2,61.0,"T",-0.06,68.17,1089.9],[495.2,97.6,61.3,"T",-0.06,68.28,1091.9],[500.0,97.1,61.5,"T",-0.05,68.4,1093.9],[504.8,96.8,61.7,"T",-0.05,68.52,1095.9],[509.6,96.6,61.9,"T",-0.04,68.63,1097.9],[514.4,96.6,62.1,"T",-0.03,68.75,1099.9],[519.2,96.9,61.3,"B",0.6,68.87,1101.9],[524.0,97.4,58.9,"B",0.45,68.99,1103.9],[528.8,98.2,57.1,"B",0.28,69.11,1105.9],[533.4,99.5,56.4,"L",0.07,69.24,1107.9],[537.9,101.2,56.1,"L",0.02,69.36,1109.9],[542.2,103.4,56.0,"T",-0.02,69.49,1111.9],[546.3,105.9,56.2,"T",-0.05,69.62,1113.9],[550.3,108.6,56.4,"T",-0.07,69.75,1115.9],[554.1,111.5,56.7,"T",-0.07,69.88,1117.9],[557.8,114.6,57.0,"T",-0.08,70.0,1119.9],[561.5,117.7,57.4,"T",-0.08,70.13,1121.9],[565.0,121.0,57.7,"T",-0.08,70.25,1123.9],[568.5,124.3,58.1,"T",-0.08,70.38,1125.9],[571.9,127.7,58.4,"T",-0.08,70.5,1127.9],[575.3,131.1,58.7,"T",-0.08,70.63,1129.9],[578.7,134.6,59.1,"T",-0.07,70.75,1131.9],[582.0,138.0,59.4,"T",-0.07,70.87,1133.9],[585.3,141.5,59.7,"T",-0.07,70.99,1135.9],[588.6,145.0,60.0,"T",-0.07,71.11,1137.9],[592.0,148.5,60.3,"T",-0.07,71.23,1139.9],[595.3,151.9,60.6,"T",-0.07,71.35,1141.9],[598.7,155.3,60.9,"T",-0.06,71.47,1143.9],[602.2,158.7,61.1,"T",-0.06,71.59,1145.9],[605.7,162.0,61.4,"T",-0.06,71.7,1147.9],[609.2,165.3,61.6,"T",-0.06,71.82,1149.9],[612.9,168.4,61.9,"T",-0.05,71.94,1151.9],[616.6,171.5,62.1,"T",-0.05,72.05,1153.9],[620.4,174.4,62.3,"L",0.03,72.17,1155.9],[624.3,177.2,60.6,"B",0.77,72.29,1157.9],[628.4,179.8,57.3,"B",0.77,72.41,1159.9],[632.5,182.2,53.7,"B",0.76,72.53,1161.9],[636.8,184.5,50.0,"B",0.76,72.67,1163.9],[641.2,186.4,46.0,"B",0.74,72.82,1165.9],[645.7,188.1,41.8,"B",0.7,72.98,1167.9],[650.3,189.4,37.4,"B",0.58,73.16,1169.9],[655.1,190.1,33.9,"B",0.29,73.35,1171.9],[659.9,189.8,32.6,"L",0.04,73.57,1173.9],[664.3,187.9,32.5,"T",-0.05,73.79,1175.9],[667.8,184.7,33.1,"T",-0.15,74.01,1177.9],[670.7,180.8,34.3,"T",-0.2,74.23,1179.9],[673.3,176.8,35.8,"T",-0.2,74.43,1181.9],[675.7,172.6,37.2,"T",-0.19,74.63,1183.9],[677.8,168.3,38.5,"T",-0.19,74.83,1185.9],[679.7,163.9,39.7,"T",-0.18,75.01,1187.9],[681.5,159.4,40.8,"T",-0.17,75.19,1189.9],[683.1,154.8,41.8,"T",-0.16,75.37,1191.9],[684.5,150.3,42.8,"T",-0.16,75.54,1193.9],[685.8,145.6,43.7,"T",-0.15,75.71,1195.9],[687.0,140.9,44.6,"T",-0.15,75.87,1197.9],[688.0,136.2,45.4,"T",-0.14,76.03,1199.9],[688.9,131.5,46.2,"T",-0.14,76.19,1201.9],[689.6,126.7,46.9,"T",-0.13,76.34,1203.9],[690.2,122.0,47.6,"T",-0.13,76.5,1205.9],[690.7,117.2,48.3,"T",-0.12,76.65,1207.9],[691.0,112.4,48.9,"T",-0.12,76.8,1209.9],[691.2,107.6,49.6,"T",-0.12,76.94,1211.9],[691.3,102.8,50.2,"T",-0.11,77.09,1213.9],[691.2,97.9,50.7,"T",-0.11,77.23,1215.9],[691.0,93.1,51.3,"T",-0.11,77.37,1217.9],[690.6,88.3,51.8,"T",-0.1,77.51,1219.9],[690.1,83.5,52.3,"T",-0.1,77.65,1221.9],[689.5,78.8,52.8,"T",-0.09,77.79,1223.9],[688.6,74.0,53.2,"T",-0.08,77.92,1225.9],[687.4,69.4,53.5,"T",-0.05,78.06,1227.9],[685.9,64.8,53.7,"T",-0.02,78.19,1229.9],[684.0,60.4,53.8,"L",0.03,78.33,1231.9],[681.7,56.2,53.6,"L",0.06,78.46,1233.9],[678.9,52.3,53.3,"L",0.02,78.6,1235.9],[675.7,48.7,53.3,"T",-0.03,78.73,1237.9],[672.2,45.4,53.5,"T",-0.05,78.87,1239.9],[668.4,42.4,53.7,"T",-0.06,79.0,1241.9],[664.5,39.6,54.1,"T",-0.07,79.13,1243.9]],"track":[[287.3,313.8],[293.2,317.9],[299.6,321.4],[306.1,324.4],[312.9,326.9],[319.8,328.9],[326.9,330.6],[334.0,331.9],[341.1,333.0],[348.3,333.8],[355.5,334.3],[362.7,334.8],[369.9,335.1],[377.1,335.2],[384.4,335.3],[391.6,335.4],[398.8,335.4],[406.0,335.4],[413.2,335.5],[420.5,335.6],[427.7,335.6],[434.9,335.7],[442.1,335.8],[449.3,335.9],[456.6,336.0],[463.8,335.9],[471.0,335.4],[478.1,334.3],[485.1,332.3],[491.5,329.1],[497.6,325.2],[503.6,321.2],[509.9,317.8],[516.6,314.9],[523.4,312.6],[530.4,310.8],[537.5,309.7],[544.7,309.2],[552.0,309.6],[559.0,310.9],[565.7,313.6],[571.7,317.7],[576.7,322.9],[580.7,328.9],[583.8,335.4],[586.2,342.2],[588.0,349.2],[589.3,356.3],[590.2,363.5],[590.8,370.7],[591.1,377.9],[591.1,385.1],[591.0,392.3],[590.7,399.5],[590.2,406.8],[589.7,414.0],[589.2,421.2],[588.8,428.4],[588.9,435.6],[589.7,442.8],[591.8,449.6],[596.0,455.5],[602.1,459.3],[609.0,461.4],[616.1,462.4],[623.3,462.8],[630.6,462.7],[637.8,462.3],[645.0,461.8],[652.2,461.1],[659.3,460.3],[666.5,459.5],[673.7,458.8],[680.9,458.1],[688.1,457.6],[695.3,457.2],[702.5,457.0],[709.8,457.0],[717.0,457.1],[724.2,457.3],[731.4,457.6],[738.6,457.9],[745.8,458.2],[753.1,458.5],[760.3,458.7],[767.5,458.9],[774.7,458.6],[781.8,457.5],[788.6,454.9],[794.4,450.7],[799.2,445.4],[803.1,439.2],[806.2,432.7],[808.8,426.0],[811.2,419.2],[813.4,412.3],[815.4,405.4],[817.3,398.4],[819.0,391.4],[820.6,384.3],[821.9,377.2],[823.0,370.1],[823.9,362.9],[824.5,355.7],[824.8,348.5],[824.9,341.3],[824.6,334.1],[824.0,326.9],[823.0,319.7],[821.7,312.6],[820.0,305.6],[817.9,298.7],[815.5,291.9],[812.6,285.3],[809.4,278.8],[806.0,272.4],[802.6,266.1],[799.2,259.7],[796.2,253.1],[793.6,246.4],[792.0,239.3],[791.7,232.1],[793.1,225.1],[795.6,218.3],[798.8,211.9],[802.6,205.7],[806.6,199.7],[810.7,193.8],[814.9,187.8],[818.9,181.8],[822.7,175.7],[826.1,169.3],[829.2,162.8],[831.9,156.1],[834.1,149.2],[835.8,142.2],[836.8,135.1],[837.0,127.8],[836.2,120.7],[834.4,113.7],[831.5,107.1],[827.6,101.0],[822.8,95.6],[817.5,90.7],[811.7,86.5],[805.4,82.9],[798.8,79.9],[792.0,77.6],[784.9,76.1],[777.7,75.6],[770.5,76.1],[763.6,78.1],[757.3,81.6],[751.9,86.3],[747.3,91.9],[743.5,98.1],[740.4,104.6],[737.8,111.3],[735.7,118.2],[733.9,125.2],[732.4,132.3],[731.2,139.4],[730.2,146.6],[729.3,153.7],[728.6,160.9],[728.0,168.1],[727.3,175.3],[726.7,182.5],[725.9,189.7],[725.0,196.9],[723.9,204.0],[722.5,211.1],[720.7,218.1],[718.5,224.9],[715.7,231.6],[712.3,238.0],[708.2,243.9],[703.6,249.5],[698.6,254.6],[693.1,259.3],[687.2,263.6],[681.1,267.3],[674.7,270.7],[668.1,273.6],[661.3,276.2],[654.4,278.3],[647.4,280.0],[640.3,281.3],[633.1,282.2],[625.9,282.8],[618.7,282.9],[611.5,282.7],[604.3,282.0],[597.2,280.9],[590.1,279.4],[583.1,277.5],[576.3,275.1],[569.7,272.2],[563.3,268.9],[557.1,265.1],[551.3,260.9],[545.7,256.3],[540.4,251.4],[535.3,246.3],[530.3,241.1],[525.5,235.7],[520.8,230.3],[516.0,224.8],[511.3,219.3],[506.6,213.9],[501.7,208.5],[496.7,203.4],[491.4,198.4],[485.9,193.8],[480.0,189.5],[473.8,185.8],[467.3,182.8],[460.4,180.7],[453.3,179.3],[446.1,178.8],[438.9,178.9],[431.7,179.5],[424.5,180.5],[417.4,182.0],[410.4,183.7],[403.5,185.7],[396.6,187.9],[389.8,190.3],[383.1,192.9],[376.4,195.6],[369.7,198.4],[363.1,201.2],[356.4,203.9],[349.6,206.5],[342.7,208.7],[335.7,210.4],[328.6,211.6],[321.4,212.1],[314.2,211.9],[307.0,210.9],[300.1,209.1],[293.4,206.3],[287.7,201.9],[283.8,195.9],[282.5,188.8],[283.6,181.7],[286.4,175.1],[290.4,169.1],[295.2,163.7],[300.7,159.0],[306.5,154.8],[312.8,151.3],[319.4,148.3],[326.2,145.9],[333.1,143.7],[340.1,141.8],[347.1,140.1],[354.2,138.5],[361.2,137.1],[368.3,135.6],[375.4,134.2],[382.5,132.8],[389.5,131.3],[396.6,129.7],[403.6,127.9],[410.5,125.9],[417.4,123.8],[424.3,121.6],[431.1,119.2],[437.9,116.8],[444.7,114.3],[451.5,111.8],[458.2,109.2],[465.0,106.7],[471.8,104.2],[478.6,101.8],[485.4,99.5],[492.3,97.2],[499.2,95.1],[506.2,93.3],[513.3,91.9],[520.4,91.2],[527.7,91.3],[534.8,92.6],[541.5,95.2],[547.6,99.0],[553.2,103.6],[558.3,108.7],[563.1,114.1],[567.6,119.7],[572.0,125.4],[576.3,131.2],[580.6,137.0],[585.0,142.8],[589.4,148.5],[593.9,154.1],[598.6,159.7],[603.4,165.0],[608.5,170.2],[613.7,175.1],[619.3,179.8],[625.1,184.1],[631.1,188.0],[637.4,191.6],[644.0,194.5],[650.9,196.5],[658.1,197.1],[665.1,195.3],[670.7,191.0],[674.8,185.0],[677.7,178.4],[679.9,171.5],[681.5,164.5],[682.6,157.4],[683.3,150.2],[683.7,143.0],[684.1,135.7],[684.5,128.5],[685.1,121.3],[686.1,114.2],[687.4,107.1],[688.8,100.0],[690.1,92.9],[691.3,85.8],[692.2,78.6],[692.4,71.4],[691.7,64.2],[689.7,57.3],[686.4,50.9],[682.0,45.2],[676.7,40.3],[670.9,36.0],[664.7,32.2],[658.3,29.0],[651.6,26.3],[644.7,24.1],[637.7,22.3],[630.6,21.0],[623.4,20.2],[616.2,19.7],[609.0,19.5],[601.8,19.6],[594.6,19.9],[587.4,20.4],[580.2,21.1],[573.0,22.0],[565.8,22.9],[558.7,24.0],[551.6,25.1],[544.4,26.3],[537.3,27.5],[530.2,28.8],[523.1,30.0],[516.0,31.2],[508.8,32.4],[501.7,33.5],[494.6,34.5],[487.4,35.4],[480.2,36.2],[473.0,36.9],[465.8,37.4],[458.6,37.7],[451.4,37.8],[444.2,37.8],[436.9,37.6],[429.7,37.3],[422.5,36.9],[415.3,36.4],[408.1,35.8],[400.9,35.2],[393.7,34.5],[386.5,33.8],[379.3,33.1],[372.2,32.4],[365.0,31.8],[357.8,31.2],[350.6,30.6],[343.4,30.2],[336.1,29.9],[328.9,29.7],[321.7,29.6],[314.5,29.7],[307.3,30.0],[300.1,30.5],[292.9,31.2],[285.7,32.2],[278.6,33.4],[271.5,34.8],[264.5,36.5],[257.6,38.5],[250.7,40.8],[244.0,43.5],[237.5,46.7],[231.3,50.3],[225.5,54.6],[220.2,59.5],[215.7,65.2],[212.1,71.4],[209.5,78.2],[207.8,85.2],[206.7,92.3],[206.2,99.5],[206.2,106.7],[206.6,114.0],[207.4,121.1],[208.4,128.3],[209.6,135.4],[211.0,142.5],[212.6,149.5],[214.3,156.6],[216.1,163.5],[218.1,170.5],[220.1,177.4],[222.3,184.3],[224.6,191.2],[226.9,198.0],[229.3,204.8],[231.7,211.6],[234.1,218.4],[236.6,225.2],[239.0,232.0],[241.5,238.8],[244.0,245.6],[246.7,252.3],[249.4,259.0],[252.4,265.6],[255.5,272.1],[258.8,278.5],[262.4,284.8],[266.2,290.9],[270.4,296.7],[275.0,302.3],[280.0,307.6],[285.4,312.4]],"t_normal":79.1};
+(function(){
+"use strict";
+const C = DATA.corners, P = DATA.profile, L = DATA.length;
+const LVL = {
+  fort:{label:"Frein fort",short:"Fort",color:"var(--l-fort)",hex:"#ff3b3b",cue:"FREIN FORT",say:"frein fort"},
+  moyen:{label:"Frein moyen",short:"Moyen",color:"var(--l-moyen)",hex:"#ff7a45",cue:"FREIN MOYEN",say:"frein moyen"},
+  leger:{label:"Frein léger",short:"Léger",color:"var(--l-leger)",hex:"#ffad4d",cue:"FREIN LÉGER",say:"frein léger"},
+  lever:{label:"Lever",short:"Lever",color:"var(--l-lever)",hex:"#f2d04c",cue:"LÈVE",say:"lève"},
+  afond:{label:"À fond",short:"À fond",color:"var(--l-afond)",hex:"#3ddc84",cue:"À FOND",say:"à fond"}
+};
+const SIDE = {G:"Gauche",D:"Droite"};
+const $ = s => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const fmt = (x, d=0) => x.toFixed(d).replace(".", ",");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let sel = 0;
+
+/* ---------- Statistiques ---------- */
+const nFort = C.filter(c => c.level === "fort").length;
+const nMoy = C.filter(c => c.level === "moyen").length;
+const nFond = C.filter(c => c.level === "afond").length;
+$("#stats").innerHTML = [
+  [C.length, "virages"], [nFort, "freinages forts"], [nMoy, "freinages moyens"], [nFond, "virages à fond"], ["≈" + fmt(DATA.lap_time,0) + " s", "au tour (modèle)"]
+].map(([b,s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
+$("#lapT").textContent = fmt(DATA.lap_time,0);
+
+/* ---------- Carte ---------- */
+const svg = $("#map");
+const xs = DATA.track.map(p => p[0]), ys = DATA.track.map(p => p[1]);
+const pad = 34;
+const vb = [Math.min(...xs)-pad, Math.min(...ys)-pad, Math.max(...xs)-Math.min(...xs)+2*pad+22, Math.max(...ys)-Math.min(...ys)+2*pad];
+svg.setAttribute("viewBox", vb.join(" "));
+el("rect", {x:vb[0], y:vb[1], width:vb[2], height:vb[3], fill:"#122119"}, svg);
+const tw = DATA.track_w_px;
+const trackPts = DATA.track.map(p => p.join(",")).join(" ");
+el("polygon", {points:trackPts, fill:"none", stroke:"#5b646c", "stroke-width":tw+4, "stroke-linejoin":"round"}, svg);
+el("polygon", {points:trackPts, fill:"none", stroke:"#394147", "stroke-width":tw, "stroke-linejoin":"round"}, svg);
+
+// Chevrons de sens
+const gChev = el("g", {opacity:.38}, svg);
+for (let i = 6; i < DATA.track.length; i += 16) {
+  const a = DATA.track[i-1], b = DATA.track[(i+1) % DATA.track.length];
+  const ang = Math.atan2(b[1]-a[1], b[0]-a[0]) * 180 / Math.PI;
+  const p = DATA.track[i];
+  el("path", {d:"M-3,-4 L2,0 L-3,4", fill:"none", stroke:"#fff", "stroke-width":1.6, "stroke-linecap":"round", "stroke-linejoin":"round", transform:`translate(${p[0]},${p[1]}) rotate(${ang})`}, gChev);
+}
+
+// Couleur de chaque point de trajectoire
+const sOf = i => P[i][6];
+function inRange(s, a, b){ return a <= b ? (s >= a && s <= b) : (s >= a || s <= b); }
+const colors = P.map((p, i) => {
+  const s = p[6];
+  for (const c of C) if (c.brake && inRange(s, c.brake.s0, c.brake.s1)) return LVL[c.level].hex;
+  if (p[3] === "B" || p[3] === "L") return "#f2d04c";
+  const acc = -p[4];
+  return acc > 0.12 ? "#3ddc84" : acc > 0.05 ? "#25a862" : "#1b7448";
+});
+const gLine = el("g", {fill:"none", "stroke-width":3.4, "stroke-linecap":"round", "stroke-linejoin":"round"}, svg);
+let start = 0;
+for (let i = 1; i <= P.length; i++) {
+  const j = i % P.length;
+  if (i === P.length || colors[j] !== colors[start]) {
+    const pts = [];
+    for (let k = start; k <= i; k++) pts.push(P[k % P.length][0] + "," + P[k % P.length][1]);
+    el("polyline", {points:pts.join(" "), stroke:colors[start]}, gLine);
+    start = i;
+  }
+}
+// Mise en évidence du virage choisi
+const hl = el("polyline", {points:"", fill:"none", stroke:"#7cd4ff", "stroke-width":tw-4, "stroke-linecap":"round", "stroke-linejoin":"round", opacity:.22}, svg);
+svg.insertBefore(hl, gLine);
+
+// Point de profil le plus proche d'une abscisse
+function idxAtS(s){ let best = 0, bd = 1e9; for (let i = 0; i < P.length; i++){ let d = Math.abs(P[i][6]-s); d = Math.min(d, L-d); if (d < bd){ bd = d; best = i; } } return best; }
+function tangent(i){ const a = P[(i-2+P.length)%P.length], b = P[(i+2)%P.length]; const dx=b[0]-a[0], dy=b[1]-a[1], n=Math.hypot(dx,dy)||1; return [dx/n, dy/n]; }
+
+// Barres de début de freinage
+const gMarks = el("g", {}, svg);
+C.forEach(c => {
+  if (!c.brake) return;
+  const i = idxAtS(c.brake.s0); const [tx,ty] = tangent(i); const nx=-ty, ny=tx, h=tw/2+3; const p=P[i];
+  el("line", {x1:p[0]-nx*h, y1:p[1]-ny*h, x2:p[0]+nx*h, y2:p[1]+ny*h, stroke:LVL[c.level].hex, "stroke-width":3, "stroke-linecap":"round"}, gMarks);
+});
+// Cordes
+C.forEach(c => el("circle", {cx:c.apex[0], cy:c.apex[1], r:3.2, fill:"#fff", stroke:"#0b0f12", "stroke-width":1.4}, gMarks));
+
+// Départ du tour mental
+const p0 = P[0];
+el("rect", {x:p0[0]-2, y:p0[1]-tw/2-3, width:4, height:tw+6, fill:"#fff"}, svg);
+el("text", {x:p0[0]+6, y:p0[1]-tw/2-6, class:"cname"}, svg).textContent = "Départ du tour";
+
+// Badges
+const BADGE_OFF = {stands:[0,0], pifpaf:[-6,0], milieu:[0,6], lignedroite:[-4,8], cabane:[6,4], descente:[-2,-12]};
+const gBadges = el("g", {}, svg);
+const badges = C.map((c, k) => {
+  const i = idxAtS(c.s_apex); const [tx,ty] = tangent(i);
+  const inside = c.side === "D" ? [-ty, tx] : [ty, -tx];
+  const off = BADGE_OFF[c.id] || [0,0];
+  const d = tw/2 + 16;
+  const bx = c.apex[0] + inside[0]*d + off[0], by = c.apex[1] + inside[1]*d + off[1];
+  const g = el("g", {class:"badge", tabindex:0, role:"button", "aria-label":`Virage ${c.num} ${c.name}`}, gBadges);
+  el("circle", {cx:bx, cy:by, r:11, fill:"#0d1114", stroke:LVL[c.level].hex, "stroke-width":2.2, class:"ring"}, g);
+  const t = el("text", {x:bx, y:by+4.3, "text-anchor":"middle", fill:"#fff", "font-family":"Saira Condensed, Arial Narrow, sans-serif", "font-weight":800, "font-size":13}, g);
+  t.textContent = c.num;
+  const right = inside[0] >= -0.2;
+  const nm = el("text", {x: bx + (right ? 15 : -15), y: by+4, "text-anchor": right ? "start" : "end", class:"cname"}, g);
+  nm.textContent = c.name;
+  g.addEventListener("click", () => select(k, true));
+  g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(k, true); } });
+  return g;
+});
+$("#showNames").addEventListener("change", e => svg.classList.toggle("nonames", !e.target.checked));
+
+// Kart
+const kart = el("g", {}, svg);
+el("circle", {r:9, fill:"#7cd4ff", opacity:.25}, kart);
+el("circle", {r:5.5, fill:"#7cd4ff", stroke:"#06202d", "stroke-width":1.8}, kart);
+kart.setAttribute("transform", `translate(${P[0][0]},${P[0][1]})`);
+
+/* ---------- Fiche virage ---------- */
+const maxSens = Math.max(...C.map(c => c.sens_ms));
+function select(k, focusMap){
+  sel = (k + C.length) % C.length;
+  const c = C[sel], lv = LVL[c.level];
+  // surlignage
+  const a = c.brake ? c.brake.s0 : c.s_turnin, b = c.s_exit;
+  const pts = []; for (let i = 0; i < P.length; i++) if (inRange(P[i][6], (a-4+L)%L, (b+4)%L)) pts.push(i);
+  pts.sort((x,y) => ((P[x][6]-a+L)%L) - ((P[y][6]-a+L)%L));
+  hl.setAttribute("points", pts.map(i => P[i][0]+","+P[i][1]).join(" "));
+  badges.forEach((g, i) => { const r = g.querySelector("circle.ring"); r.setAttribute("r", i === sel ? 14 : 11); r.setAttribute("stroke", i === sel ? "#7cd4ff" : LVL[C[i].level].hex); });
+  document.querySelectorAll(".bar .tick").forEach((t, i) => t.classList.toggle("on", i === sel));
+  const brakeTxt = c.brake && c.level !== "afond"
+    ? `${c.brake.v0} → ${c.v_min} km/h, commence ≈ ${c.brake.before_apex} m avant la corde`
+    : `${c.v_min} km/h environ, sans freiner`;
+  const sensPct = Math.round(100 * c.sens_ms / maxSens);
+  const nl = LVL[c.normal_level];
+  $("#card").innerHTML = `
+    <div class="chead">
+      <div class="cnum" style="color:${lv.color}">${c.num}</div>
+      <div><div class="ctitle">${esc(c.name)}</div>
+      <div class="cofficial">${c.official && c.official !== "–" ? "N° " + esc(c.official) + " sur le plan officiel" : "Sans numéro sur le plan officiel"} · ${esc(c.kind)}</div></div>
+    </div>
+    <div class="chips">
+      <span class="chip">${c.side === "G" ? "← Gauche" : "Droite →"}</span>
+      <span class="chip lvl" style="background:${lv.color}">${lv.label}</span>
+      <span class="chip">Corde ${esc(c.apex_type)}</span>
+      ${c.overtake ? '<span class="chip ov">Dépassement</span>' : ""}
+    </div>
+    <dl class="kv">
+      <dt>Vitesse</dt><dd>${brakeTxt}</dd>
+      <dt>Valeur de la sortie</dt><dd>≈ ${fmt(c.sens_ms/1000,2)} s perdues par 2 km/h de moins à la corde<div class="meter" aria-hidden="true"><i style="width:${sensPct}%"></i></div></dd>
+    </dl>
+    <ul class="steps">
+      <li><b>Entrée</b>${esc(c.entry)}</li>
+      <li><b>Sortie</b>${esc(c.exit)}</li>
+    </ul>
+    <div class="change"><b>Sens normal : ${SIDE[c.normal_side]}, ${nl.label.toLowerCase()}</b>${esc(c.change)}</div>
+    <div class="note"><label for="noteCard">Mon repère de freinage</label><input id="noteCard" type="text" placeholder="ex. 2e panneau, début du vibreur…" value="${esc(notes[c.id] || "")}"></div>
+    <div class="store" id="cardStore"></div>
+    <div class="cnav"><button class="btn" type="button" id="prevC">← ${esc(C[(sel-1+C.length)%C.length].name)}</button><button class="btn" type="button" id="nextC">${esc(C[(sel+1)%C.length].name)} →</button></div>`;
+  $("#prevC").onclick = () => { select(sel-1); placeKartAtCorner(); };
+  $("#nextC").onclick = () => { select(sel+1); placeKartAtCorner(); };
+  $("#noteCard").addEventListener("input", e => setNote(c.id, e.target.value, "card"));
+  document.querySelectorAll("#ficheBody tr").forEach((tr, i) => tr.style.background = i === sel ? "#1d2a31" : "");
+  if (focusMap && !playing) placeKartAtCorner();
+}
+
+/* ---------- Notes (repères personnels) ---------- */
+const NOTES_KEY = "bisca-envers-notes-v1";
+let notes = {};
+try { notes = JSON.parse(localStorage.getItem(NOTES_KEY) || "{}") || {}; } catch (e) { notes = {}; }
+let dbRef = null, saving = false, again = false, saveTimer = null;
+function storeMsg(t){ const a = $("#storeMsg"); if (a) a.textContent = t; const b = $("#cardStore"); if (b) b.textContent = t; }
+function setNote(id, val, from){
+  notes[id] = val;
+  try { localStorage.setItem(NOTES_KEY, JSON.stringify(notes)); } catch (e) {}
+  if (from !== "fiche") { const inp = document.querySelector(`#ficheBody input[data-id="${id}"]`); if (inp) inp.value = val; }
+  if (from !== "card" && C[sel].id === id) { const inp = $("#noteCard"); if (inp) inp.value = val; }
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(persist, 700);
+}
+async function persist(){
+  if (!dbRef) { storeMsg("Repères enregistrés dans ce navigateur."); return; }
+  if (saving) { again = true; return; }
+  saving = true;
+  try { await dbRef.set({notes: Object.assign({}, notes), updated: Date.now()}); storeMsg("Repères enregistrés."); }
+  catch (e) { storeMsg("Repères enregistrés dans ce navigateur seulement."); }
+  saving = false;
+  if (again) { again = false; persist(); }
+}
+(async () => {
+  try {
+    if (!window.claude || !window.claude.use) return;
+    const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    if (!db || !user) return;
+    const id = await user.id();
+    if (!id) return;
+    const ref = db.doc("data/users/" + id + "/notes");
+    const snap = await ref.get();
+    if (snap.exists) {
+      const d = snap.data() || {};
+      const remote = (d.notes && typeof d.notes === "object") ? d.notes : {};
+      for (const k in remote) if (typeof remote[k] === "string" && !notes[k]) notes[k] = remote[k];
+      document.querySelectorAll("#ficheBody input[data-id]").forEach(inp => { inp.value = notes[inp.dataset.id] || ""; });
+      const nc = $("#noteCard"); if (nc) nc.value = notes[C[sel].id] || "";
+    }
+    dbRef = ref;
+  } catch (e) { /* reste en local */ }
+})();
+
+/* ---------- Fiche du tour ---------- */
+$("#ficheBody").innerHTML = C.map((c, i) => {
+  const lv = LVL[c.level];
+  const spd = c.brake && c.level !== "afond" ? `${c.brake.v0} → ${c.v_min}` : `${c.v_min}`;
+  return `<tr data-k="${i}"><td class="n">${c.num}</td><td><span class="nm">${esc(c.name)}</span><br><span style="color:var(--muted)">${esc(c.kind)}</span></td>
+  <td class="side">${c.side === "G" ? "← G" : "D →"}</td><td><span class="pill" style="background:${lv.color}">${lv.short}</span>${c.brake && c.level !== "afond" ? `<br><span style="color:var(--muted)">≈ ${c.brake.before_apex} m avant corde</span>` : ""}</td>
+  <td style="font-variant-numeric:tabular-nums">${spd} km/h</td><td>${esc(c.apex_type)}</td><td>${c.stay ? "Rester " + esc(c.stay) : (c.sens_ms >= 200 ? "Sortie clé" : "")}</td>
+  <td><input type="text" data-id="${c.id}" aria-label="Mon repère pour ${esc(c.name)}" value="${esc(notes[c.id] || "")}"></td></tr>`;
+}).join("");
+document.querySelectorAll("#ficheBody tr").forEach(tr => tr.addEventListener("click", e => { if (e.target.tagName !== "INPUT") { select(+tr.dataset.k, true); document.getElementById("carte").scrollIntoView({behavior:"smooth"}); } }));
+document.querySelectorAll("#ficheBody input").forEach(inp => inp.addEventListener("input", e => setNote(inp.dataset.id, e.target.value, "fiche")));
+$("#copy").addEventListener("click", async () => {
+  const txt = "BISCARROSSE A L'ENVERS - tour sens anti-horaire, kart 270cc\n" + C.map(c => {
+    const lv = LVL[c.level];
+    return `${c.num}. ${c.name} (${SIDE[c.side]}) - ${lv.label}${c.brake && c.level !== "afond" ? ", " + c.brake.v0 + "->" + c.v_min + " km/h, ~" + c.brake.before_apex + " m avant corde" : ""} - corde ${c.apex_type}${c.stay ? " - rester " + c.stay : ""}${notes[c.id] ? " - repère : " + notes[c.id] : ""}`;
+  }).join("\n");
+  try { await navigator.clipboard.writeText(txt); $("#copyMsg").textContent = "Fiche copiée."; }
+  catch (e) { $("#copyMsg").textContent = "Copie refusée par le navigateur."; }
+});
+
+/* ---------- Ce qui change ---------- */
+$("#changeBody").innerHTML = C.map((c, i) => {
+  const a = LVL[c.normal_level], b = LVL[c.level];
+  const flip = c.normal_level !== c.level;
+  return `<tr class="${flip ? "flip" : ""}" data-k="${i}"><td><span class="nm" style="font-family:var(--display);font-weight:700;text-transform:uppercase">${esc(c.name)}</span></td>
+  <td>${esc(c.official)}</td>
+  <td><span class="side">${SIDE[c.normal_side]}</span> · <span class="pill" style="background:${a.color}">${a.short}</span></td>
+  <td class="arrow">→</td>
+  <td class="after"><span class="side">${SIDE[c.side]}</span> · <span class="pill" style="background:${b.color}">${b.short}</span></td>
+  <td>${esc(c.change)}</td></tr>`;
+}).join("");
+document.querySelectorAll("#changeBody tr").forEach(tr => tr.addEventListener("click", () => { select(+tr.dataset.k, true); document.getElementById("carte").scrollIntoView({behavior:"smooth"}); }));
+
+/* ---------- Tour mental ---------- */
+const T_LAP = DATA.lap_time;
+function tAtS(s){ // temps à une abscisse
+  for (let i = 0; i < P.length - 1; i++) {
+    const a = P[i], b = P[i+1];
+    if (s >= a[6] && s <= b[6]) { const f = (s - a[6]) / ((b[6] - a[6]) || 1); return a[5] + f * (b[5] - a[5]); }
+  }
+  const a = P[P.length-1]; return a[5] + (s - a[6]) / (a[2] / 3.6);
+}
+const cues = [];
+C.forEach((c, k) => {
+  const lv = LVL[c.level];
+  if (c.brake && c.level !== "afond") {
+    cues.push({t:tAtS(c.brake.s0), big:lv.cue, small:c.name + (c.level === "lever" ? "" : ` · ${c.brake.v0} → ${c.v_min} km/h`), color:lv.hex, say:`${c.name}, ${lv.say}`, k});
+    cues.push({t:tAtS(c.s_apex), big:"Corde " + (c.side === "G" ? "gauche" : "droite"), small:c.name, color:"#ffffff", say:"", k});
+    cues.push({t:tAtS(c.s_apex) + 0.25, big:c.sens_ms >= 200 ? "Gaz ! sortie clé" : "Gaz !", small:c.name, color:"#3ddc84", say:"gaz", k});
+  } else {
+    cues.push({t:tAtS(Math.max(0, c.s_turnin - 4)), big:"À fond", small:c.name + " · corde " + (c.side === "G" ? "gauche" : "droite"), color:"#3ddc84", say:`${c.name}, à fond`, k});
+  }
+  if (c.stay) cues.push({t:tAtS(c.s_exit) - 0.2, big:"Reste " + c.stay, small:"Prépare le virage suivant", color:"#7cd4ff", say:"reste " + c.stay, k});
+});
+cues.sort((a, b) => a.t - b.t);
+
+// Graduations de la barre
+$("#bar").insertAdjacentHTML("beforeend", C.map((c, i) => `<button class="tick" type="button" style="left:${(100 * tAtS(c.s_apex) / T_LAP).toFixed(2)}%" data-k="${i}" aria-label="Aller au virage ${c.num} ${esc(c.name)}">${c.num}</button>`).join(""));
+document.querySelectorAll(".bar .tick").forEach(b => b.addEventListener("click", () => { select(+b.dataset.k); placeKartAtCorner(); }));
+
+let playing = false, rate = 0.75, tNow = 0, last = 0, cueIdx = -1, raf = 0;
+function posAtT(t){
+  t = ((t % T_LAP) + T_LAP) % T_LAP;
+  let lo = 0, hi = P.length - 1;
+  if (t >= P[hi][5]) { const a = P[hi], b = P[0], f = (t - a[5]) / (T_LAP - a[5]); return [a[0]+f*(b[0]-a[0]), a[1]+f*(b[1]-a[1]), a[2]+f*(b[2]-a[2]), hi]; }
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m][5] <= t) lo = m; else hi = m; }
+  const a = P[lo], b = P[hi], f = (t - a[5]) / ((b[5] - a[5]) || 1);
+  return [a[0]+f*(b[0]-a[0]), a[1]+f*(b[1]-a[1]), a[2]+f*(b[2]-a[2]), lo];
+}
+function drawAt(t){
+  const [x, y, v] = posAtT(t);
+  kart.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+  $("#kmh").textContent = Math.round(v);
+  const cq = cues[cueIndexAt(t)];
+  $("#mcSmall").textContent = Math.round(v) + " km/h" + (cq ? " · " + cq.small : "");
+  $("#clock").textContent = fmt(((t % T_LAP) + T_LAP) % T_LAP, 1);
+  $("#fill").style.width = (100 * (((t % T_LAP) + T_LAP) % T_LAP) / T_LAP).toFixed(2) + "%";
+}
+function showCue(q){
+  $("#cueBig").textContent = q.big; $("#cueBig").style.color = q.color; $("#cueSmall").textContent = q.small;
+  $("#mcBig").textContent = q.big; $("#mcBig").style.color = q.color;
+}
+const voiceOn = () => $("#voice").checked && "speechSynthesis" in window;
+let frVoice = null;
+function pickVoice(){ try { const vs = speechSynthesis.getVoices(); frVoice = vs.find(v => /^fr(-|_)FR/i.test(v.lang)) || vs.find(v => /^fr/i.test(v.lang)) || null; } catch (e) {} }
+if ("speechSynthesis" in window) { pickVoice(); try { speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {} }
+function say(text){
+  if (!text || !voiceOn()) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "fr-FR"; if (frVoice) u.voice = frVoice; u.rate = 1.15; speechSynthesis.speak(u); } catch (e) {}
+}
+function cueIndexAt(t){ let k = -1; for (let i = 0; i < cues.length; i++) if (cues[i].t <= t) k = i; return k; }
+function frame(ts){
+  if (!playing) return;
+  const dt = last ? (ts - last) / 1000 : 0; last = ts;
+  const prevT = tNow; tNow += dt * rate;
+  if (tNow >= T_LAP) { tNow -= T_LAP; cueIdx = -1; }
+  drawAt(tNow);
+  // consignes : la voix part ~0,4 s en avance (temps réel)
+  const lead = 0.4 * rate;
+  for (let i = 0; i < cues.length; i++) {
+    const q = cues[i];
+    const tq = q.t - (q.say ? lead : 0);
+    const crossed = prevT <= tNow ? (tq > prevT && tq <= tNow) : (tq > prevT || tq <= tNow);
+    if (crossed) { say(q.say); }
+    if (q.t > prevT && q.t <= tNow) { showCue(q); if (q.k !== sel) select(q.k); }
+  }
+  raf = requestAnimationFrame(frame);
+}
+function setPlaying(on){
+  playing = on;
+  $("#play").textContent = on ? "❚❚ Pause" : "▶ Lancer le tour mental";
+  if (on) { last = 0; raf = requestAnimationFrame(frame); }
+  else { cancelAnimationFrame(raf); try { speechSynthesis.cancel(); } catch (e) {} }
+}
+$("#play").addEventListener("click", () => { if (voiceOn() && !playing) say("C'est parti"); setPlaying(!playing); });
+$("#restart").addEventListener("click", () => { tNow = 0; drawAt(0); $("#cueBig").textContent = "Prêt"; $("#cueBig").style.color = ""; $("#cueSmall").textContent = "Départ : début de la ligne droite du haut, vers la Cabane."; $("#mcBig").textContent = "Prêt"; $("#mcBig").style.color = ""; select(0); });
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+  rate = parseFloat(b.dataset.rate);
+  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+}));
+function placeKartAtCorner(){
+  const c = C[sel];
+  const s = c.brake && c.level !== "afond" ? c.brake.s0 : Math.max(0, c.s_turnin - 4);
+  tNow = Math.max(0, tAtS(s) - 1.2);
+  drawAt(tNow);
+  const k = cueIndexAt(tNow + 1.3); if (k >= 0) showCue(cues[k]);
+}
+document.addEventListener("keydown", e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (e.key === "ArrowRight") { select(sel+1); if (!playing) placeKartAtCorner(); }
+  else if (e.key === "ArrowLeft") { select(sel-1); if (!playing) placeKartAtCorner(); }
+});
+
+/* ---------- Quiz ---------- */
+const NAMES = C.map(c => c.name);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function opts(correct, pool, n = 4){ return shuffle([correct, ...shuffle(pool.filter(x => x !== correct)).slice(0, n - 1)]); }
+const GEN = [
+  () => { const i = Math.floor(Math.random() * C.length), n = C[(i+1) % C.length]; return {q:`Après « ${C[i].name} », quel virage arrive ?`, a:n.name, o:opts(n.name, NAMES), why:`Ordre en sens inverse : ${C[i].name} → ${n.name}.`}; },
+  () => { const i = Math.floor(Math.random() * C.length), p = C[(i-1+C.length) % C.length]; return {q:`Quel virage précède « ${C[i].name} » ?`, a:p.name, o:opts(p.name, NAMES), why:`${p.name} → ${C[i].name}.`}; },
+  () => { const c = pick(C); const a = SIDE[c.side]; return {q:`« ${c.name} » en sens inverse, ça tourne à…`, a, o:["Gauche","Droite"], why:`${c.name} : ${a.toLowerCase()} (${SIDE[c.normal_side].toLowerCase()} en sens normal).`}; },
+  () => { const c = pick(C); const a = LVL[c.level].label; return {q:`Quelle intensité pour « ${c.name} » ?`, a, o:Object.values(LVL).map(l => l.label), why:`${c.name} : ${a.toLowerCase()}. ${c.entry}`}; },
+  () => { const c = pick(C.filter(x => x.stay)); const a = "Rester " + c.stay; return {q:`À la sortie de « ${c.name} », où te placer ?`, a, o:shuffle(["Rester gauche","Rester droite","Rester milieu puis droite"]).filter((x, i, arr) => arr.indexOf(x) === i), why:c.exit}; },
+  () => ({q:"Quel virage était un gros freinage en sens normal et passe à fond en inverse ?", a:"Ligne droite", o:opts("Ligne droite", NAMES), why:"La Ligne droite : en inverse elle lance la ligne droite du haut, ne freine pas par réflexe."}),
+  () => ({q:"Où se trouve le freinage le plus long du tour ?", a:"Cœur", o:opts("Cœur", ["Club-house","Retour","Cabane","Entrée stands","Relevé"]), why:"Le Cœur : environ 68 → 30 km/h, le point le plus lent du tour."}),
+  () => ({q:"Quel virage passe de freinage moyen à freinage fort en sens inverse ?", a:"Club-house", o:opts("Club-house", NAMES), why:"Le Club-house arrive en bout de ligne droite du bas, à pleine vitesse : piège n°1."}),
+  () => ({q:"Après quel virage la piste monte-t-elle en sens inverse ?", a:"Descente", o:opts("Descente", ["Entrée stands","Relevé","Pif-Paf","Club-house"]), why:"Après la Descente : c'était la descente en sens normal. Soigne cette sortie."}),
+  () => ({q:"Quelle sortie vaut le plus de temps sur un tour ?", a:"Cœur", o:opts("Cœur", ["Courbe du 5","Pif-Paf","Club-house","Courbe du milieu"]), why:"Le Cœur : environ un quart de seconde pour 2 km/h perdus à la corde."})
+];
+let quiz = null;
+function newQuiz(){
+  const qs = []; const seen = new Set(); let guard = 0;
+  while (qs.length < 10 && guard++ < 200) { const g = pick(GEN)(); if (seen.has(g.q)) continue; seen.add(g.q); qs.push(g); }
+  quiz = {qs, i:0, score:0, answered:false}; renderQuiz();
+}
+function renderQuiz(){
+  const box = $("#quizBox");
+  if (quiz.i >= quiz.qs.length) {
+    box.innerHTML = `<div class="qtop"><span>Série terminée</span></div><div class="qtext">${quiz.score} / ${quiz.qs.length}</div><p class="qfb">${quiz.score === quiz.qs.length ? "Sans faute. Refais une série demain matin pour ancrer." : "Relis les virages ratés sur la carte, puis relance une série."}</p><button class="btn primary" type="button" id="qAgain">Nouvelle série</button>`;
+    $("#qAgain").onclick = newQuiz; return;
+  }
+  const q = quiz.qs[quiz.i];
+  box.innerHTML = `<div class="qtop"><span>Question ${quiz.i + 1} / ${quiz.qs.length}</span><span>Score ${quiz.score}</span></div>
+    <div class="qtext">${esc(q.q)}</div>
+    <div class="opts">${q.o.map((o, j) => `<button class="opt" type="button" data-j="${j}">${esc(o)}</button>`).join("")}</div>
+    <div class="qfb" id="qfb"></div>
+    <button class="btn" type="button" id="qNext" style="visibility:hidden">Question suivante →</button>`;
+  box.querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => {
+    if (quiz.answered) return; quiz.answered = true;
+    const val = q.o[+b.dataset.j], ok = val === q.a;
+    if (ok) quiz.score++;
+    box.querySelectorAll(".opt").forEach(x => { x.disabled = true; if (q.o[+x.dataset.j] === q.a) x.classList.add("ok"); });
+    if (!ok) b.classList.add("ko");
+    $("#qfb").innerHTML = `<b style="color:${ok ? "var(--l-afond)" : "var(--l-fort)"}">${ok ? "Exact." : "Non."}</b> ${esc(q.why)}`;
+    const nx = $("#qNext"); nx.style.visibility = "visible"; nx.focus();
+    nx.onclick = () => { quiz.i++; quiz.answered = false; renderQuiz(); };
+  }));
+}
+newQuiz();
+
+/* ---------- Démarrage ---------- */
+select(0);
+drawAt(0);
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) { window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); }); }
+</script>
+</body>
+</html>

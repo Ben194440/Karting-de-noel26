@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kart Bisca">
+<meta name="theme-color" content="#121619">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Kart Biscarrosse à l'envers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Saira+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Monde unique : nuit d'asphalte, vibreurs rouge/blanc, accent bleu glace. Plein écran paysage, HUD aux quatre coins, pédales à droite. */
+  --bg:#121619; --panel:rgba(18,23,27,.86); --panel-solid:#1a2024; --rule:#2d363c;
+  --ink:#eef2f3; --muted:#9aa7ae; --accent:#7cd4ff; --accent-ink:#06202d; --kerb:#d9262c;
+  --l-fort:#ff3b3b; --l-moyen:#ff7a45; --l-leger:#ffad4d; --l-lever:#f2d04c; --l-afond:#3ddc84;
+  --display:"Saira Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--body);overflow:hidden;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#app{position:fixed;inset:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hidden{display:none!important}
+
+/* HUD */
+#hud{position:absolute;inset:0;pointer-events:none;font-family:var(--display)}
+.tl{position:absolute;left:max(10px,env(safe-area-inset-left));top:8px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:6px 10px;min-width:150px}
+.tl .lap{font-weight:700;letter-spacing:.06em;color:var(--muted);font-size:13px;text-transform:uppercase}
+.tl .clock{font-weight:800;font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
+.tl .row{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;font-family:var(--body)}
+.tl .row b{color:var(--ink);font-weight:700}
+#delta.dpos{color:#ff8a7a}#delta.dneg{color:#7be3a6}
+.tc{position:absolute;left:50%;top:8px;transform:translateX(-50%);text-align:center;max-width:46%}
+#cueBig{font-weight:800;font-size:clamp(24px,5.2vw,44px);line-height:1;text-transform:uppercase;text-shadow:0 2px 10px rgba(0,0,0,.7);letter-spacing:.02em}
+#cueSmall{font-family:var(--body);font-size:13px;color:#e6edf0;text-shadow:0 1px 6px rgba(0,0,0,.9);margin-top:2px}
+#banner{margin-top:6px;display:inline-block;background:var(--panel);border:1px solid var(--rule);border-radius:999px;padding:3px 12px;font-size:14px;font-weight:700;letter-spacing:.04em}
+.tr{position:absolute;right:max(10px,env(safe-area-inset-right));top:8px;display:flex;gap:8px;align-items:flex-start;pointer-events:auto}
+#mini{background:var(--panel);border:1px solid var(--rule);border-radius:10px;display:block}
+.pos{position:absolute;right:max(10px,env(safe-area-inset-right));top:102px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:2px 10px;font-weight:800;font-size:22px}
+.iconbtn{width:42px;height:42px;border-radius:10px;background:var(--panel);border:1px solid var(--rule);font-family:var(--display);font-weight:800;font-size:18px;cursor:pointer;display:grid;place-items:center}
+.bc{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);text-align:center}
+#speed{font-weight:800;font-size:46px;line-height:.9;font-variant-numeric:tabular-nums;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+#speed small{font-size:16px;color:var(--muted);margin-left:3px}
+#next{margin-top:4px;background:var(--panel);border:1px solid var(--rule);border-radius:999px;padding:3px 10px;font-size:14px;font-weight:700;white-space:nowrap}
+#next i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+#draft{color:var(--accent);font-weight:800;letter-spacing:.08em;font-size:14px;min-height:18px}
+#toasts{position:absolute;left:max(10px,env(safe-area-inset-left));top:112px;display:grid;gap:6px;justify-items:start;width:min(340px,38vw)}
+.toast{background:rgba(12,16,19,.88);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:8px;padding:5px 10px;font-family:var(--body);font-size:13px;line-height:1.3;animation:pop .2s ease-out}
+.toast b{font-family:var(--display);font-size:16px;text-transform:uppercase;letter-spacing:.03em}
+.stars{color:#ffd24a;letter-spacing:1px}
+@keyframes pop{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:min(30vw,180px);font-weight:800;text-shadow:0 4px 30px rgba(0,0,0,.7)}
+
+/* Commandes tactiles */
+#controls{position:absolute;inset:0;pointer-events:none}
+#steer{position:absolute;left:0;bottom:0;width:46%;height:62%;pointer-events:auto;touch-action:none}
+#steerBase{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:18px;width:200px;height:56px;border-radius:28px;background:rgba(18,23,27,.55);border:1px solid rgba(255,255,255,.18)}
+#steerBase::before{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:2px;background:rgba(255,255,255,.2)}
+#knob{position:absolute;top:6px;left:calc(50% - 22px);width:44px;height:44px;border-radius:50%;background:rgba(124,212,255,.85);border:2px solid #06202d;transition:left .05s}
+#steerHint{position:absolute;left:max(22px,env(safe-area-inset-left));bottom:80px;font-size:12px;color:rgba(255,255,255,.55);font-family:var(--body)}
+.pedal{position:absolute;bottom:14px;width:78px;height:58%;border-radius:14px;background:rgba(18,23,27,.6);border:1px solid rgba(255,255,255,.2);pointer-events:auto;touch-action:none;overflow:hidden}
+#brakeP{right:calc(max(14px,env(safe-area-inset-right)) + 90px)}
+#gasP{right:max(14px,env(safe-area-inset-right))}
+.pedal .fill{position:absolute;left:0;right:0;bottom:0;height:0}
+#brakeP .fill{background:linear-gradient(0deg,rgba(255,173,77,.75),rgba(255,59,59,.9))}
+#gasP .fill{background:linear-gradient(0deg,rgba(27,116,72,.8),rgba(61,220,132,.9))}
+.pedal .lbl{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:.06em;text-shadow:0 1px 4px #000}
+.pedal .mk{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,255,255,.45);font-size:10px;font-family:var(--display);font-weight:700;color:rgba(255,255,255,.75);padding-left:4px;line-height:1.3}
+
+/* Écrans */
+.screen{position:absolute;inset:0;background:rgba(10,13,15,.94);overflow:auto;-webkit-overflow-scrolling:touch}
+.sc-in{max-width:1000px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right)) 20px max(16px,env(safe-area-inset-left))}
+.kerbband{height:7px;background:repeating-linear-gradient(90deg,var(--kerb) 0 22px,#f2f2f2 22px 44px);border-radius:2px;margin:6px 0 10px}
+h1{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(26px,5vw,44px);line-height:.95;margin:0;letter-spacing:.01em}
+h2{font-family:var(--display);font-weight:700;text-transform:uppercase;font-size:18px;letter-spacing:.06em;color:var(--muted);margin:10px 0 6px}
+.sub{color:var(--muted);font-size:14px;margin:4px 0 0}
+.cols{display:grid;grid-template-columns:1.15fr 1fr;gap:16px}
+@media (max-width:640px){.cols{grid-template-columns:1fr}}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mode{position:relative;text-align:left;background:var(--panel-solid);border:1px solid var(--rule);border-radius:10px;padding:8px 10px;cursor:pointer}
+.mode b{display:block;font-family:var(--display);font-size:18px;text-transform:uppercase;letter-spacing:.03em}
+.mode > span{font-size:12.5px;color:var(--muted);line-height:1.3;display:block}
+.mode[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:#17262e}
+.opts{display:grid;gap:6px}
+.opt{display:flex;align-items:center;gap:10px;background:var(--panel-solid);border:1px solid var(--rule);border-radius:8px;padding:7px 10px;font-size:14px;cursor:pointer}
+.opt input{flex:none;width:18px;height:18px;accent-color:var(--accent)}
+@media (min-width:700px){.opts{grid-template-columns:1fr 1fr}}
+.startbar{position:sticky;bottom:0;background:linear-gradient(0deg,rgba(10,13,15,1) 70%,rgba(10,13,15,0));padding:10px 0 4px;display:flex;gap:8px;align-items:center}
+.startbar .go{margin:0;flex:1}
+@media (max-height:460px){h1{font-size:26px}.kerbband{margin:4px 0 6px}h2{margin:4px 0 4px;font-size:15px}.mode{padding:6px 9px}.mode b{font-size:16px}.opt{padding:5px 9px;font-size:13px}.opt small{font-size:11.5px}.sc-in{padding-top:8px}}
+.opt small{color:var(--muted);display:block;font-size:12px}
+select{width:100%;background:var(--panel-solid);border:1px solid var(--rule);border-radius:8px;padding:8px 10px}
+.go{margin-top:12px;width:100%;background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:12px;font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.btn{background:var(--panel-solid);border:1px solid var(--rule);border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:700}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.help{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.4}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-family:var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-size:12.5px}
+td.num{font-family:var(--display);font-weight:800;font-size:17px}
+td.t{font-variant-numeric:tabular-nums;white-space:nowrap}
+.big{font-family:var(--display);font-weight:800;font-size:40px;line-height:1}
+.pill{display:inline-block;font-family:var(--display);font-weight:700;font-size:12px;text-transform:uppercase;padding:0 7px;border-radius:999px;color:#14100c}
+#rotate{position:absolute;inset:0;background:var(--bg);display:none;place-items:center;text-align:center;padding:30px;z-index:20}
+#rotate b{font-family:var(--display);font-size:30px;text-transform:uppercase;display:block}
+@media (orientation:portrait){
+  .tl{min-width:0;padding:5px 8px}.tl .clock{font-size:20px}.tl .row{font-size:11.5px}
+  #mini{display:none}
+  .tc{top:96px;width:94%;max-width:94%}
+  #cueBig{font-size:30px}
+  .pos{top:58px}
+  #toasts{top:168px;left:50%;transform:translateX(-50%);width:90vw;justify-items:center}
+  .bc{bottom:calc(40% + 26px)}
+  #speed{font-size:38px}
+  #steer{width:50%;height:46%}
+  #steerBase{width:150px;height:52px}
+  #knob{width:40px;height:40px;left:calc(50% - 20px)}
+  #steerHint{display:none}
+  .pedal{width:62px;height:40%}
+  #brakeP{right:calc(max(12px,env(safe-area-inset-right)) + 72px)}
+}
+#loading{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:22px;color:var(--muted)}
+
+/* Version installable : zones de sécurité de l'iPhone */
+.tl,.tr,.tc{top:max(8px,env(safe-area-inset-top))}
+#steerBase{bottom:max(18px,env(safe-area-inset-bottom))}
+.pedal{bottom:max(14px,env(safe-area-inset-bottom))}
+.bc{bottom:max(10px,env(safe-area-inset-bottom))}
+.sc-in{padding-top:max(14px,env(safe-area-inset-top))}
+.startbar{padding-bottom:max(4px,env(safe-area-inset-bottom))}
+a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:center}
+@media (orientation:portrait){.tc{top:calc(env(safe-area-inset-top) + 92px)}.pos{top:calc(env(safe-area-inset-top) + 54px)}#toasts{top:calc(env(safe-area-inset-top) + 164px)}.bc{bottom:calc(40% + 26px)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl" aria-label="Vue 3D du circuit"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="tl">
+      <div class="lap" id="lapLbl">Tour 1</div>
+      <div class="clock" id="clock">0:00.0</div>
+      <div class="row">Fantôme <b id="delta">+0,0</b></div>
+      <div class="row">Meilleur <b id="best">–</b> · Dernier <b id="lastLap">–</b></div>
+    </div>
+    <div class="tc"><div id="cueBig"></div><div id="cueSmall"></div><div id="banner" class="hidden"></div></div>
+    <div class="tr">
+      <canvas id="mini" width="132" height="92" aria-hidden="true"></canvas>
+      <button class="iconbtn" id="resetBtn" type="button" aria-label="Remettre le kart sur la piste">↺</button>
+      <button class="iconbtn" id="pauseBtn" type="button" aria-label="Pause">II</button>
+    </div>
+    <div class="pos hidden" id="posBox">P4/4</div>
+    <div id="toasts"></div>
+    <div class="bc"><div id="draft"></div><div id="speed">0<small>km/h</small></div><div id="next" class="hidden"></div></div>
+    <div id="count" class="hidden"></div>
+  </div>
+
+  <div id="controls" class="hidden">
+    <div id="steer"><div id="steerHint">Glisse le pouce ← → pour tourner</div><div id="steerBase"><div id="knob"></div></div></div>
+    <div class="pedal" id="brakeP"><div class="fill"></div>
+      <div class="mk" style="bottom:85%">FORT</div><div class="mk" style="bottom:60%">MOYEN</div><div class="mk" style="bottom:30%">LÉGER</div>
+      <div class="lbl">FREIN</div></div>
+    <div class="pedal" id="gasP"><div class="fill"></div><div class="lbl">GAZ</div></div>
+  </div>
+
+  <div id="menu" class="screen">
+    <div class="sc-in">
+      <h1>Kart · Biscarrosse à l'envers</h1>
+      <div class="kerbband" aria-hidden="true"></div>
+      <div class="cols">
+        <div>
+          <h2>Mode</h2>
+          <div class="modes" role="group" aria-label="Mode de jeu">
+            <button class="mode" type="button" data-mode="chrono" aria-pressed="true"><b>Chrono</b><span>Tours lancés, comparés au fantôme (≈ <span class="lapModel"></span> s).</span></button>
+            <button class="mode" type="button" data-mode="fade" aria-pressed="false"><b>Aides qui s'effacent</b><span>4 tours : toutes les aides, puis moins, puis tour de mémoire.</span></button>
+            <button class="mode" type="button" data-mode="train" aria-pressed="false"><b>Entraînement</b><span>Un virage ou un enchaînement, en boucle.</span></button>
+            <button class="mode" type="button" data-mode="race" aria-pressed="false"><b>Course</b><span>3 adversaires, 3 tours, départ arrêté en dernière position.</span></button>
+          </div>
+          <div id="trainBox" class="hidden" style="margin-top:8px">
+            <label for="trainSel" class="help" style="display:block;margin:0 0 4px">Virage ou enchaînement à travailler</label>
+            <select id="trainSel"></select>
+          </div>
+          <p class="help">Pouce gauche : glisse pour tourner. Pouce droit : pédales FREIN et GAZ, plus le doigt monte, plus tu appuies. Au clavier : flèches, et Shift pour freiner à fond. Se joue en paysage (conseillé) ou en portrait. Sur iPhone, désactive le mode silencieux pour entendre le moteur.</p>
+        </div>
+        <div>
+          <h2>Aides</h2>
+          <div class="opts">
+            <label class="opt"><input type="checkbox" id="aPaint" checked><span>Repères peints sur la piste<small>Zones de frein et de gaz, barres de freinage, cordes, panneaux</small></span></label>
+            <label class="opt"><input type="checkbox" id="aCues" checked><span>Consignes écran<small>Frein, corde, gaz, placement</small></span></label>
+            <label class="opt"><input type="checkbox" id="aVoice" checked><span>Voix<small>Consignes lues à voix haute</small></span></label>
+            <label class="opt"><input type="checkbox" id="aGhost" checked><span>Kart fantôme<small>Trajectoire et vitesses du modèle (masqué en course)</small></span></label>
+            <label class="opt"><input type="checkbox" id="aGrade" checked><span>Note par virage<small>Placement du freinage, intensité, vitesse de sortie</small></span></label>
+            <label class="opt"><input type="checkbox" id="aSound" checked><span>Son du moteur</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="startbar"><button class="go" id="startBtn" type="button" disabled>Chargement…</button><button class="btn" id="fsBtn" type="button">Plein écran</button><a class="btn" href="fiche.html">Fiche du circuit</a></div>
+    </div>
+  </div>
+
+  <div id="pause" class="screen hidden">
+    <div class="sc-in">
+      <h1 id="pauseTitle">Pause</h1>
+      <div class="kerbband" aria-hidden="true"></div>
+      <div class="btnrow"><button class="go" id="resumeBtn" type="button" style="width:auto;margin:0;padding:10px 22px">Reprendre</button><button class="btn" id="restartBtn" type="button">Recommencer</button><button class="btn" id="menuBtn" type="button">Menu</button></div>
+      <div id="pauseReport"></div>
+    </div>
+  </div>
+
+  <div id="results" class="screen hidden">
+    <div class="sc-in">
+      <h1 id="resTitle">Résultat</h1>
+      <div class="kerbband" aria-hidden="true"></div>
+      <div id="resBody"></div>
+      <div class="btnrow"><button class="go" id="againBtn" type="button" style="width:auto;margin:0;padding:10px 22px">Rejouer</button><button class="btn" id="resMenuBtn" type="button">Menu</button></div>
+    </div>
+  </div>
+
+  <div id="rotate" class="armed"><div><b>Tourne ton téléphone</b>Le jeu se joue en paysage.</div></div>
+  <div id="loading">Chargement de la piste…</div>
+</div>
+
+<script src="three.min.js"></script>
+<script>
+const GD = {"L":1245,"lap":79.2,"line":[[275.16,15.91,15.06,0.0],[273.46,14.87,15.17,0.13],[271.67,13.96,15.25,0.26],[269.84,13.13,15.33,0.4],[268.02,12.38,15.44,0.53],[266.11,11.71,15.53,0.65],[264.19,11.13,15.64,0.78],[262.28,10.59,15.72,0.91],[260.33,10.14,15.81,1.04],[258.38,9.76,15.92,1.16],[256.38,9.43,16.0,1.29],[254.43,9.14,16.08,1.41],[252.44,8.93,16.19,1.54],[250.44,8.72,16.28,1.66],[248.45,8.6,16.36,1.78],[246.46,8.52,16.44,1.91],[244.46,8.47,16.53,2.03],[242.47,8.43,16.61,2.15],[240.43,8.47,16.69,2.27],[238.44,8.52,16.78,2.39],[236.45,8.56,16.86,2.51],[234.45,8.68,16.92,2.63],[232.46,8.81,17.0,2.74],[230.46,8.93,17.08,2.86],[228.47,9.1,17.14,2.98],[226.48,9.3,17.22,3.1],[224.48,9.47,17.28,3.21],[222.49,9.68,17.36,3.33],[220.49,9.93,17.42,3.44],[218.54,10.14,17.47,3.56],[216.55,10.34,17.56,3.67],[214.55,10.59,17.61,3.79],[212.56,10.84,17.67,3.9],[210.57,11.05,17.72,4.01],[208.57,11.3,17.81,4.12],[206.62,11.51,17.86,4.24],[204.63,11.71,17.92,4.35],[202.63,11.92,17.97,4.46],[200.64,12.09,18.03,4.57],[198.64,12.25,18.06,4.68],[196.65,12.42,18.11,4.79],[194.66,12.55,18.17,4.9],[192.66,12.67,18.22,5.01],[190.67,12.75,18.25,5.12],[188.67,12.79,18.31,5.23],[186.64,12.79,18.36,5.34],[184.65,12.79,18.39,5.45],[182.65,12.79,18.44,5.56],[180.66,12.75,18.5,5.67],[178.66,12.71,18.53,5.78],[176.67,12.63,18.58,5.88],[174.68,12.55,18.61,5.99],[172.64,12.46,18.67,6.1],[170.65,12.38,18.69,6.21],[168.65,12.3,18.75,6.31],[166.66,12.17,18.78,6.42],[164.66,12.09,18.81,6.53],[162.67,11.96,18.86,6.63],[160.68,11.88,18.89,6.74],[158.68,11.76,18.92,6.84],[156.69,11.67,18.97,6.95],[154.69,11.59,19.0,7.06],[152.7,11.51,19.03,7.16],[150.67,11.47,19.06,7.27],[148.67,11.42,19.11,7.37],[146.68,11.38,19.14,7.48],[144.68,11.38,19.17,7.58],[142.69,11.38,19.19,7.68],[140.7,11.42,19.22,7.79],[138.7,11.47,19.25,7.89],[136.71,11.55,19.28,8.0],[134.67,11.67,19.31,8.1],[132.68,11.8,19.33,8.2],[130.68,12.01,19.36,8.31],[128.73,12.21,19.39,8.41],[126.74,12.46,19.39,8.51],[124.74,12.71,19.42,8.62],[122.79,13.04,19.44,8.72],[120.8,13.42,19.47,8.82],[118.85,13.83,19.47,8.92],[116.89,14.33,19.5,9.03],[114.98,14.83,19.5,9.13],[113.07,15.41,19.53,9.23],[111.16,16.03,19.53,9.33],[109.29,16.74,19.53,9.44],[107.42,17.49,19.56,9.54],[105.59,18.28,19.56,9.64],[103.81,19.15,19.56,9.74],[102.06,20.11,19.53,9.85],[100.32,21.14,18.94,9.95],[98.66,22.27,18.31,10.06],[97.08,23.43,17.69,10.17],[95.54,24.72,17.14,10.28],[94.09,26.13,16.69,10.4],[92.8,27.62,16.47,10.52],[91.6,29.24,16.39,10.64],[90.6,30.95,16.33,10.76],[89.73,32.78,16.33,10.88],[88.94,34.6,16.36,11.01],[88.31,36.51,16.39,11.13],[87.77,38.42,16.44,11.25],[87.32,40.38,16.5,11.37],[86.94,42.33,16.58,11.49],[86.61,44.32,16.64,11.61],[86.4,46.32,16.72,11.73],[86.24,48.31,16.78,11.85],[86.15,50.3,16.83,11.97],[86.07,52.3,16.92,12.09],[86.11,54.29,16.97,12.21],[86.15,56.29,17.06,12.33],[86.28,58.28,17.11,12.44],[86.44,60.27,17.17,12.56],[86.65,62.27,17.25,12.68],[86.9,64.26,17.31,12.79],[87.23,66.21,17.36,12.91],[87.57,68.21,17.42,13.02],[87.94,70.16,17.47,13.14],[88.36,72.11,17.56,13.25],[88.85,74.07,17.61,13.37],[89.35,76.02,17.67,13.48],[89.89,77.93,17.72,13.59],[90.43,79.84,17.78,13.71],[91.06,81.75,17.83,13.82],[91.68,83.66,17.89,13.93],[92.34,85.53,17.92,14.04],[93.05,87.4,17.97,14.15],[93.76,89.27,18.03,14.27],[94.5,91.14,18.08,14.38],[95.29,92.97,18.14,14.49],[96.12,94.79,18.17,14.6],[97.0,96.58,18.22,14.71],[97.87,98.41,18.28,14.82],[98.78,100.15,18.31,14.93],[99.7,101.94,18.36,15.04],[100.69,103.68,18.39,15.14],[101.69,105.43,18.44,15.25],[102.73,107.13,18.47,15.36],[103.81,108.83,18.5,15.47],[104.89,110.5,18.56,15.58],[106.05,112.12,18.58,15.69],[107.21,113.74,18.61,15.79],[108.42,115.36,18.67,15.9],[109.67,116.94,18.69,16.01],[110.91,118.47,18.72,16.11],[112.24,119.97,18.75,16.22],[113.61,121.42,18.78,16.33],[115.02,122.83,18.81,16.43],[116.44,124.25,18.81,16.54],[117.93,125.58,18.83,16.65],[119.47,126.82,18.86,16.75],[121.09,128.07,18.86,16.86],[122.71,129.19,18.86,16.97],[124.41,130.27,18.89,17.07],[126.12,131.31,18.89,17.18],[127.86,132.26,18.92,17.28],[129.69,133.14,18.92,17.39],[131.47,133.97,18.94,17.49],[133.34,134.76,18.97,17.6],[135.17,135.5,19.0,17.71],[137.08,136.17,19.0,17.81],[138.95,136.79,19.03,17.92],[140.86,137.37,19.06,18.02],[142.81,137.91,19.08,18.13],[144.73,138.45,19.11,18.23],[146.68,138.91,19.14,18.34],[148.63,139.33,19.17,18.44],[150.58,139.7,19.19,18.54],[152.58,140.03,19.22,18.65],[154.53,140.32,19.25,18.75],[156.52,140.61,19.28,18.86],[158.52,140.82,19.28,18.96],[160.51,141.03,19.31,19.06],[162.5,141.19,19.33,19.17],[164.5,141.32,19.36,19.27],[166.49,141.4,19.39,19.37],[168.49,141.44,19.42,19.48],[170.48,141.44,19.42,19.58],[172.52,141.4,19.44,19.68],[174.51,141.36,19.47,19.79],[176.5,141.24,19.5,19.89],[178.5,141.11,19.53,19.99],[180.49,140.95,19.53,20.09],[182.49,140.74,19.56,20.2],[184.44,140.49,19.58,20.3],[186.43,140.24,19.61,20.4],[188.43,139.95,19.61,20.5],[190.38,139.62,19.64,20.6],[192.37,139.24,19.67,20.71],[194.32,138.83,19.67,20.81],[196.28,138.41,19.69,20.91],[198.19,137.91,19.69,21.01],[200.14,137.37,19.72,21.11],[202.05,136.79,19.72,21.21],[203.96,136.17,19.75,21.31],[205.83,135.5,19.75,21.42],[207.74,134.84,19.78,21.52],[209.61,134.22,19.81,21.62],[211.52,133.59,19.83,21.72],[213.43,133.01,19.83,21.82],[215.38,132.51,19.03,21.92],[217.3,132.06,18.22,22.03],[219.29,131.68,17.39,22.14],[221.24,131.39,16.56,22.26],[223.24,131.18,15.69,22.38],[225.23,131.1,14.86,22.51],[227.22,131.18,14.0,22.64],[229.22,131.43,13.17,22.79],[231.17,131.85,12.5,22.94],[233.04,132.55,12.06,23.1],[234.78,133.55,11.97,23.27],[236.32,134.84,11.94,23.44],[237.61,136.33,12.03,23.61],[238.73,138.0,12.17,23.77],[239.69,139.74,12.33,23.94],[240.52,141.57,12.53,24.1],[241.18,143.48,12.72,24.26],[241.76,145.39,12.92,24.41],[242.22,147.34,13.11,24.57],[242.64,149.29,13.31,24.72],[242.93,151.25,13.47,24.87],[243.22,153.24,13.67,25.02],[243.42,155.23,13.83,25.16],[243.59,157.23,14.0,25.31],[243.76,159.22,14.17,25.45],[243.88,161.22,14.31,25.59],[244.01,163.21,14.47,25.73],[244.13,165.2,14.61,25.87],[244.26,167.2,14.75,26.0],[244.38,169.19,14.89,26.14],[244.55,171.19,15.03,26.27],[244.75,173.18,15.14,26.41],[245.0,175.17,15.25,26.54],[245.29,177.13,15.28,26.67],[245.67,179.12,14.19,26.8],[246.08,181.07,13.08,26.95],[246.66,182.98,11.97,27.1],[247.37,184.85,11.06,27.27],[248.33,186.6,10.67,27.46],[249.74,188.01,10.58,27.64],[251.4,189.09,10.64,27.83],[253.23,189.92,10.89,28.02],[255.14,190.59,11.17,28.2],[257.05,191.13,11.44,28.38],[259.0,191.62,11.72,28.55],[260.95,192.0,11.97,28.72],[262.91,192.33,12.22,28.89],[264.9,192.58,12.47,29.05],[266.89,192.79,12.69,29.21],[268.89,192.91,12.92,29.37],[270.88,193.04,13.11,29.52],[272.88,193.12,13.31,29.68],[274.87,193.16,13.5,29.82],[276.86,193.16,13.67,29.97],[278.9,193.12,13.86,30.12],[280.89,193.08,14.03,30.26],[282.89,193.04,14.17,30.4],[284.88,192.99,14.33,30.55],[286.88,192.91,14.5,30.68],[288.87,192.83,14.64,30.82],[290.86,192.79,14.78,30.96],[292.86,192.7,14.92,31.09],[294.89,192.62,15.03,31.23],[296.89,192.54,15.17,31.36],[298.88,192.45,15.28,31.49],[300.87,192.33,15.42,31.62],[302.87,192.21,15.53,31.75],[304.86,192.04,15.64,31.88],[306.86,191.87,15.75,32.01],[308.85,191.62,15.83,32.14],[310.8,191.37,15.94,32.26],[312.8,191.08,16.03,32.39],[314.75,190.75,16.14,32.51],[316.74,190.34,16.22,32.63],[318.69,189.88,16.31,32.76],[320.61,189.38,15.92,32.88],[322.52,188.76,15.11,33.01],[324.34,188.01,14.44,33.14],[326.13,187.05,14.17,33.28],[327.75,185.93,14.08,33.42],[329.25,184.56,14.08,33.56],[330.58,183.07,14.14,33.71],[331.78,181.49,14.22,33.85],[332.86,179.83,14.33,33.99],[333.9,178.08,14.44,34.13],[334.81,176.3,14.58,34.27],[335.64,174.51,14.69,34.4],[336.39,172.64,14.83,34.54],[337.1,170.77,14.94,34.67],[337.72,168.86,15.06,34.81],[338.3,166.95,15.17,34.94],[338.8,165.0,15.28,35.07],[339.22,163.04,15.39,35.2],[339.59,161.09,15.5,35.33],[339.88,159.1,15.61,35.46],[340.13,157.15,15.69,35.59],[340.3,155.15,15.81,35.71],[340.42,153.16,15.89,35.84],[340.5,151.16,16.0,35.97],[340.54,149.13,16.08,36.09],[340.5,147.13,16.17,36.22],[340.42,145.14,16.25,36.34],[340.3,143.15,16.33,36.46],[340.13,141.15,16.42,36.58],[339.92,139.16,16.5,36.71],[339.67,137.21,16.58,36.83],[339.38,135.21,16.67,36.95],[339.05,133.26,16.75,37.07],[338.68,131.27,16.83,37.19],[338.26,129.31,16.89,37.31],[337.8,127.36,16.97,37.42],[337.35,125.41,17.06,37.54],[336.89,123.5,17.11,37.66],[336.39,121.55,17.19,37.77],[335.85,119.59,17.28,37.89],[335.35,117.68,17.33,38.01],[334.81,115.73,17.39,38.12],[334.31,113.82,17.47,38.24],[333.82,111.87,17.53,38.35],[333.32,109.91,17.58,38.47],[332.86,108.0,17.64,38.58],[332.44,106.05,17.69,38.69],[332.11,104.06,17.75,38.81],[331.78,102.11,17.22,38.92],[331.61,100.11,16.61,39.04],[331.57,98.12,16.25,39.16],[331.7,96.12,16.14,39.28],[332.03,94.13,16.11,39.4],[332.53,92.18,16.14,39.53],[333.11,90.27,16.19,39.65],[333.77,88.4,16.28,39.78],[334.48,86.53,16.36,39.9],[335.23,84.66,16.44,40.02],[336.02,82.83,16.53,40.14],[336.81,81.0,16.61,40.26],[337.6,79.18,16.69,40.38],[338.43,77.35,16.78,40.5],[339.22,75.52,16.86,40.62],[340.0,73.65,16.94,40.74],[340.75,71.82,17.0,40.86],[341.5,69.95,17.08,40.98],[342.16,68.08,17.14,41.09],[342.79,66.17,17.19,41.21],[343.37,64.26,17.25,41.33],[343.87,62.31,17.31,41.44],[344.28,60.36,17.33,41.56],[344.62,58.41,16.83,41.67],[344.78,56.41,16.11,41.79],[344.87,54.42,15.44,41.92],[344.78,52.38,14.83,42.05],[344.49,50.43,14.33,42.18],[343.99,48.48,14.14,42.33],[343.25,46.61,14.06,42.47],[342.29,44.86,14.03,42.61],[341.13,43.24,14.03,42.75],[339.84,41.71,14.08,42.89],[338.43,40.34,14.17,43.04],[336.85,39.05,14.25,43.18],[335.23,37.93,14.33,43.32],[333.48,36.93,14.42,43.46],[331.66,36.06,14.47,43.6],[329.79,35.35,14.56,43.73],[327.88,34.81,14.56,43.87],[325.92,34.44,13.83,44.01],[323.93,34.27,13.11,44.16],[321.94,34.31,12.47,44.31],[319.94,34.6,12.08,44.47],[318.07,35.23,11.94,44.64],[316.33,36.18,11.89,44.81],[314.75,37.43,11.97,44.97],[313.29,38.84,12.11,45.14],[312.05,40.38,12.31,45.31],[310.89,42.0,12.5,45.47],[309.85,43.7,12.69,45.63],[308.89,45.49,12.89,45.78],[308.02,47.27,13.08,45.94],[307.27,49.1,13.28,46.09],[306.52,50.97,13.44,46.24],[305.9,52.88,13.64,46.39],[305.28,54.79,13.81,46.53],[304.74,56.7,13.97,46.68],[304.24,58.65,14.14,46.82],[303.78,60.61,14.28,46.96],[303.33,62.56,14.44,47.1],[302.91,64.51,14.58,47.24],[302.54,66.46,14.72,47.38],[302.12,68.42,14.86,47.51],[301.75,70.37,15.0,47.65],[301.37,72.36,15.11,47.78],[301.0,74.32,15.25,47.91],[300.58,76.27,15.36,48.04],[300.21,78.22,15.47,48.17],[299.75,80.17,15.58,48.3],[299.3,82.12,15.69,48.43],[298.8,84.08,15.81,48.56],[298.26,85.99,15.89,48.68],[297.68,87.9,16.0,48.81],[297.01,89.81,16.08,48.93],[296.3,91.64,16.17,49.06],[295.47,93.51,16.22,49.18],[294.6,95.29,16.31,49.31],[293.6,97.04,16.33,49.43],[292.52,98.7,16.39,49.55],[291.32,100.32,16.42,49.67],[290.03,101.81,16.44,49.79],[288.66,103.27,16.47,49.92],[287.17,104.6,16.53,50.04],[285.63,105.89,16.56,50.16],[284.01,107.05,16.61,50.28],[282.35,108.13,16.64,50.4],[280.6,109.17,16.69,50.52],[278.82,110.08,16.75,50.64],[277.03,110.91,16.81,50.76],[275.16,111.66,16.86,50.88],[273.29,112.32,16.92,51.0],[271.38,112.95,16.97,51.11],[269.43,113.45,17.0,51.23],[267.48,113.86,17.06,51.35],[265.52,114.23,17.11,51.47],[263.53,114.48,17.17,51.58],[261.54,114.69,17.19,51.7],[259.54,114.78,17.25,51.82],[257.55,114.82,17.31,51.93],[255.55,114.73,17.33,52.05],[253.56,114.61,17.39,52.16],[251.57,114.4,17.44,52.28],[249.57,114.11,17.47,52.39],[247.62,113.74,17.5,52.51],[245.67,113.28,17.56,52.62],[243.76,112.7,17.58,52.73],[241.85,112.07,17.61,52.85],[239.98,111.37,17.64,52.96],[238.15,110.58,17.67,53.08],[236.36,109.71,17.69,53.19],[234.58,108.75,17.75,53.3],[232.87,107.71,17.78,53.41],[231.21,106.63,17.81,53.53],[229.55,105.51,17.86,53.64],[227.93,104.31,17.92,53.75],[226.35,103.1,17.94,53.86],[224.77,101.86,18.0,53.97],[223.24,100.57,18.06,54.08],[221.7,99.28,18.11,54.19],[220.2,97.99,18.17,54.31],[218.67,96.66,18.19,54.42],[217.17,95.38,18.25,54.53],[215.68,94.05,18.31,54.63],[214.18,92.72,18.36,54.74],[212.64,91.43,18.39,54.85],[211.15,90.14,18.44,54.96],[209.61,88.85,18.5,55.07],[208.03,87.61,18.53,55.18],[206.45,86.36,18.56,55.29],[204.88,85.16,18.61,55.39],[203.21,83.99,18.64,55.5],[201.55,82.91,18.67,55.61],[199.85,81.83,18.67,55.72],[198.1,80.88,18.69,55.82],[196.36,79.96,18.69,55.93],[194.49,79.13,18.61,56.04],[192.62,78.47,18.28,56.14],[190.71,77.89,18.14,56.25],[188.76,77.47,18.06,56.36],[186.76,77.22,18.0,56.48],[184.77,77.06,18.0,56.59],[182.78,77.06,18.0,56.7],[180.78,77.1,18.0,56.81],[178.79,77.22,18.03,56.92],[176.79,77.47,18.08,57.03],[174.8,77.72,18.11,57.14],[172.85,78.05,18.14,57.25],[170.9,78.47,18.19,57.36],[168.94,78.88,18.25,57.47],[166.99,79.34,18.28,57.58],[165.04,79.8,18.33,57.69],[163.09,80.3,18.36,57.8],[161.18,80.84,18.42,57.91],[159.22,81.34,18.47,58.02],[157.31,81.88,18.5,58.12],[155.36,82.37,18.56,58.23],[153.45,82.91,18.58,58.34],[151.5,83.37,18.64,58.45],[149.54,83.87,18.67,58.56],[147.59,84.28,18.72,58.66],[145.64,84.7,18.75,58.77],[143.69,85.03,18.78,58.88],[141.69,85.36,18.69,58.98],[139.7,85.57,17.86,59.09],[137.71,85.74,17.0,59.2],[135.71,85.82,16.14,59.32],[133.72,85.78,15.22,59.45],[131.72,85.61,14.25,59.58],[129.77,85.32,13.22,59.73],[127.78,84.91,12.08,59.88],[125.87,84.33,10.89,60.05],[124.04,83.58,9.69,60.24],[122.34,82.5,8.81,60.45],[120.96,81.09,8.28,60.68],[120.3,79.22,8.19,60.92],[120.34,77.22,8.36,61.17],[120.92,75.31,8.75,61.4],[121.75,73.48,9.17,61.63],[122.83,71.78,9.61,61.84],[124.04,70.2,10.0,62.05],[125.37,68.71,10.39,62.25],[126.82,67.34,10.72,62.44],[128.32,66.01,11.06,62.63],[129.9,64.8,11.33,62.81],[131.56,63.68,11.61,62.98],[133.26,62.6,11.89,63.15],[135.0,61.65,12.14,63.32],[136.75,60.69,12.39,63.48],[138.58,59.82,12.61,63.64],[140.36,58.99,12.83,63.8],[142.23,58.2,13.03,63.96],[144.06,57.45,13.22,64.11],[145.93,56.74,13.42,64.26],[147.84,56.08,13.61,64.41],[149.71,55.41,13.78,64.56],[151.62,54.79,13.94,64.7],[153.53,54.21,14.11,64.84],[155.44,53.63,14.28,64.98],[157.35,53.05,14.42,65.12],[159.26,52.51,14.58,65.26],[161.22,51.92,14.72,65.4],[163.13,51.38,14.86,65.53],[165.04,50.84,14.97,65.67],[166.99,50.3,15.11,65.8],[168.9,49.76,15.25,65.93],[170.81,49.18,15.36,66.07],[172.72,48.64,15.47,66.2],[174.63,48.06,15.58,66.32],[176.59,47.48,15.69,66.45],[178.5,46.9,15.81,66.58],[180.41,46.32,15.92,66.71],[182.32,45.74,16.03,66.83],[184.23,45.2,16.11,66.96],[186.14,44.61,16.22,67.08],[188.09,44.12,16.31,67.2],[190.0,43.58,16.39,67.33],[191.96,43.08,16.47,67.45],[193.91,42.62,16.56,67.57],[195.86,42.2,16.64,67.69],[197.81,41.79,16.72,67.81],[199.77,41.42,16.81,67.93],[201.76,41.08,16.89,68.05],[203.71,40.79,16.94,68.17],[205.71,40.54,17.03,68.28],[207.7,40.34,17.08,68.4],[209.69,40.21,17.14,68.52],[211.69,40.13,17.19,68.63],[213.68,40.13,17.25,68.75],[215.68,40.25,17.03,68.87],[217.67,40.46,16.36,68.99],[219.66,40.79,15.86,69.11],[221.57,41.33,15.67,69.24],[223.44,42.04,15.58,69.36],[225.23,42.95,15.56,69.49],[226.93,43.99,15.61,69.62],[228.59,45.11,15.67,69.75],[230.17,46.32,15.75,69.88],[231.71,47.6,15.83,70.0],[233.25,48.89,15.94,70.13],[234.7,50.26,16.03,70.25],[236.15,51.63,16.14,70.38],[237.57,53.05,16.22,70.5],[238.98,54.46,16.31,70.63],[240.39,55.91,16.42,70.75],[241.76,57.33,16.5,70.87],[243.13,58.78,16.58,70.99],[244.5,60.23,16.67,71.11],[245.92,61.69,16.75,71.23],[247.29,63.1,16.83,71.35],[248.7,64.51,16.92,71.47],[250.15,65.92,16.97,71.59],[251.61,67.29,17.06,71.7],[253.06,68.67,17.11,71.82],[254.6,69.95,17.19,71.94],[256.14,71.24,17.25,72.05],[257.71,72.45,17.31,72.17],[259.33,73.61,16.83,72.29],[261.04,74.69,15.92,72.41],[262.74,75.69,14.92,72.53],[264.53,76.64,13.89,72.67],[266.35,77.43,12.78,72.82],[268.22,78.14,11.61,72.98],[270.13,78.68,10.39,73.16],[272.13,78.97,9.42,73.35],[274.12,78.84,9.06,73.57],[275.95,78.05,9.03,73.79],[277.4,76.72,9.19,74.01],[278.61,75.1,9.53,74.23],[279.69,73.44,9.94,74.43],[280.69,71.7,10.33,74.63],[281.56,69.91,10.69,74.83],[282.35,68.08,11.03,75.01],[283.1,66.21,11.33,75.19],[283.76,64.3,11.61,75.37],[284.34,62.43,11.89,75.54],[284.88,60.48,12.14,75.71],[285.38,58.53,12.39,75.87],[285.8,56.58,12.61,76.03],[286.17,54.63,12.83,76.19],[286.46,52.63,13.03,76.34],[286.71,50.68,13.22,76.5],[286.92,48.68,13.42,76.65],[287.04,46.69,13.58,76.8],[287.12,44.7,13.78,76.94],[287.17,42.7,13.94,77.09],[287.12,40.67,14.08,77.23],[287.04,38.67,14.25,77.37],[286.88,36.68,14.39,77.51],[286.67,34.69,14.53,77.65],[286.42,32.73,14.67,77.79],[286.04,30.74,14.78,77.92],[285.55,28.83,14.86,78.06],[284.92,26.92,14.92,78.19],[284.13,25.09,14.94,78.33],[283.18,23.35,14.89,78.46],[282.02,21.73,14.81,78.6],[280.69,20.23,14.81,78.73],[279.23,18.86,14.86,78.87],[277.65,17.61,14.92,79.0],[276.03,16.45,15.03,79.13]],"line_s":[0.0,2.0,4.0,6.0,8.0,10.0,12.0,14.0,16.0,18.0,20.0,22.0,24.0,26.0,28.0,30.0,32.0,34.0,36.0,38.0,40.0,42.0,44.0,46.0,48.0,50.0,52.0,54.0,56.0,58.0,60.0,62.0,64.0,66.0,68.0,70.0,72.0,74.0,76.0,78.0,80.0,82.0,84.0,86.0,88.0,90.0,92.0,94.0,96.0,98.0,100.0,102.0,104.0,106.0,108.0,110.0,112.0,114.0,116.0,118.0,120.0,122.0,124.0,126.0,128.0,130.0,132.0,134.0,136.0,138.0,140.0,142.0,144.0,146.0,148.0,150.0,152.0,154.0,156.0,158.0,160.0,162.0,164.0,166.0,168.0,170.0,172.0,174.0,176.0,178.0,180.0,182.0,184.0,186.0,188.0,190.0,192.0,194.0,196.0,198.0,200.0,202.0,204.0,206.0,208.0,210.0,212.0,214.0,216.0,218.0,220.0,222.0,224.0,226.0,228.0,230.0,232.0,234.0,236.0,238.0,240.0,242.0,244.0,246.0,248.0,250.0,252.0,254.0,256.0,258.0,260.0,262.0,264.0,266.0,268.0,270.0,272.0,274.0,276.0,278.0,280.0,282.0,284.0,286.0,288.0,290.0,292.0,294.0,296.0,298.0,300.0,302.0,304.0,306.0,308.0,310.0,312.0,314.0,316.0,318.0,320.0,322.0,324.0,326.0,328.0,330.0,332.0,334.0,336.0,338.0,340.0,342.0,344.0,346.0,348.0,350.0,352.0,354.0,356.0,358.0,360.0,362.0,364.0,366.0,368.0,370.0,372.0,374.0,376.0,378.0,380.0,382.0,384.0,386.0,388.0,390.0,392.0,394.0,396.0,398.0,400.0,402.0,404.0,406.0,408.0,410.0,412.0,414.0,416.0,418.0,420.0,422.0,424.0,426.0,428.0,430.0,432.0,434.0,436.0,438.0,440.0,442.0,444.0,446.0,448.0,450.0,452.0,454.0,456.0,458.0,460.0,462.0,464.0,466.0,468.0,470.0,472.0,474.0,476.0,478.0,480.0,482.0,484.0,486.0,488.0,490.0,492.0,494.0,496.0,498.0,500.0,502.0,504.0,506.0,508.0,510.0,512.0,514.0,516.0,518.0,520.0,522.0,524.0,526.0,528.0,530.0,532.0,534.0,536.0,538.0,540.0,542.0,544.0,546.0,548.0,550.0,552.0,554.0,556.0,558.0,560.0,562.0,564.0,566.0,568.0,570.0,572.0,574.0,576.0,578.0,580.0,582.0,584.0,586.0,588.0,590.0,592.0,594.0,596.0,598.0,600.0,602.0,604.0,606.0,608.0,610.0,612.0,614.0,616.0,618.0,620.0,622.0,624.0,626.0,628.0,630.0,632.0,634.0,636.0,638.0,640.0,642.0,644.0,646.0,648.0,650.0,652.0,654.0,656.0,658.0,660.0,662.0,664.0,666.0,668.0,670.0,672.0,674.0,676.0,678.0,680.0,682.0,684.0,686.0,688.0,690.0,692.0,694.0,696.0,698.0,700.0,702.0,704.0,706.0,708.0,710.0,712.0,714.0,716.0,718.0,720.0,722.0,724.0,726.0,728.0,730.0,732.0,734.0,736.0,738.0,740.0,742.0,744.0,746.0,748.0,750.0,752.0,754.0,756.0,758.0,760.0,762.0,764.0,766.0,768.0,770.0,772.0,774.0,776.0,778.0,780.0,782.0,784.0,786.0,788.0,790.0,792.0,794.0,796.0,798.0,800.0,802.0,804.0,806.0,808.0,810.0,812.0,814.0,816.0,818.0,820.0,822.0,824.0,826.0,828.0,829.9,831.9,833.9,835.9,837.9,839.9,841.9,843.9,845.9,847.9,849.9,851.9,853.9,855.9,857.9,859.9,861.9,863.9,865.9,867.9,869.9,871.9,873.9,875.9,877.9,879.9,881.9,883.9,885.9,887.9,889.9,891.9,893.9,895.9,897.9,899.9,901.9,903.9,905.9,907.9,909.9,911.9,913.9,915.9,917.9,919.9,921.9,923.9,925.9,927.9,929.9,931.9,933.9,935.9,937.9,939.9,941.9,943.9,945.9,947.9,949.9,951.9,953.9,955.9,957.9,959.9,961.9,963.9,965.9,967.9,969.9,971.9,973.9,975.9,977.9,979.9,981.9,983.9,985.9,987.9,989.9,991.9,993.9,995.9,997.9,999.9,1001.9,1003.9,1005.9,1007.9,1009.9,1011.9,1013.9,1015.9,1017.9,1019.9,1021.9,1023.9,1025.9,1027.9,1029.9,1031.9,1033.9,1035.9,1037.9,1039.9,1041.9,1043.9,1045.9,1047.9,1049.9,1051.9,1053.9,1055.9,1057.9,1059.9,1061.9,1063.9,1065.9,1067.9,1069.9,1071.9,1073.9,1075.9,1077.9,1079.9,1081.9,1083.9,1085.9,1087.9,1089.9,1091.9,1093.9,1095.9,1097.9,1099.9,1101.9,1103.9,1105.9,1107.9,1109.9,1111.9,1113.9,1115.9,1117.9,1119.9,1121.9,1123.9,1125.9,1127.9,1129.9,1131.9,1133.9,1135.9,1137.9,1139.9,1141.9,1143.9,1145.9,1147.9,1149.9,1151.9,1153.9,1155.9,1157.9,1159.9,1161.9,1163.9,1165.9,1167.9,1169.9,1171.9,1173.9,1175.9,1177.9,1179.9,1181.9,1183.9,1185.9,1187.9,1189.9,1191.9,1193.9,1195.9,1197.9,1199.9,1201.9,1203.9,1205.9,1207.9,1209.9,1211.9,1213.9,1215.9,1217.9,1219.9,1221.9,1223.9,1225.9,1227.9,1229.9,1231.9,1233.9,1235.9,1237.9,1239.9,1241.9,1243.9],"center":[[276.12,13.38],[275.24,12.91],[274.34,12.46],[273.44,12.04],[272.52,11.64],[271.59,11.26],[270.66,10.91],[269.71,10.58],[268.76,10.27],[267.8,9.99],[266.84,9.73],[265.87,9.49],[264.89,9.27],[263.91,9.08],[262.93,8.9],[261.94,8.74],[260.95,8.6],[259.96,8.48],[258.96,8.38],[257.96,8.29],[256.97,8.22],[255.97,8.17],[254.97,8.13],[253.97,8.1],[252.97,8.09],[251.97,8.09],[250.97,8.1],[249.97,8.12],[248.97,8.16],[247.97,8.2],[246.97,8.26],[245.98,8.32],[244.98,8.4],[243.98,8.48],[242.99,8.57],[241.99,8.67],[241.0,8.77],[240.0,8.88],[239.01,9.0],[238.02,9.12],[237.02,9.25],[236.03,9.39],[235.04,9.53],[234.05,9.67],[233.06,9.82],[232.08,9.97],[231.09,10.12],[230.1,10.28],[229.11,10.44],[228.13,10.6],[227.14,10.77],[226.15,10.93],[225.17,11.1],[224.18,11.27],[223.2,11.44],[222.21,11.61],[221.23,11.78],[220.24,11.96],[219.26,12.13],[218.27,12.3],[217.29,12.47],[216.3,12.64],[215.31,12.8],[214.33,12.97],[213.34,13.13],[212.36,13.29],[211.37,13.45],[210.38,13.61],[209.39,13.76],[208.4,13.91],[207.41,14.06],[206.42,14.2],[205.43,14.34],[204.44,14.47],[203.45,14.6],[202.46,14.72],[201.46,14.84],[200.47,14.95],[199.48,15.05],[198.48,15.15],[197.49,15.24],[196.49,15.32],[195.49,15.39],[194.49,15.46],[193.5,15.52],[192.5,15.57],[191.5,15.61],[190.5,15.64],[189.5,15.67],[188.5,15.68],[187.5,15.69],[186.5,15.7],[185.5,15.69],[184.5,15.68],[183.5,15.67],[182.5,15.64],[181.5,15.62],[180.5,15.58],[179.5,15.54],[178.5,15.49],[177.5,15.44],[176.5,15.39],[175.51,15.33],[174.51,15.26],[173.51,15.2],[172.51,15.12],[171.52,15.05],[170.52,14.97],[169.52,14.89],[168.53,14.8],[167.53,14.71],[166.53,14.62],[165.54,14.53],[164.54,14.44],[163.55,14.34],[162.55,14.25],[161.56,14.15],[160.56,14.05],[159.57,13.96],[158.57,13.86],[157.58,13.76],[156.58,13.66],[155.58,13.57],[154.59,13.47],[153.59,13.38],[152.6,13.29],[151.6,13.2],[150.61,13.11],[149.61,13.03],[148.61,12.95],[147.62,12.87],[146.62,12.8],[145.62,12.73],[144.62,12.66],[143.62,12.6],[142.63,12.54],[141.63,12.49],[140.63,12.44],[139.63,12.4],[138.63,12.37],[137.63,12.34],[136.63,12.32],[135.63,12.3],[134.63,12.3],[133.63,12.3],[132.63,12.3],[131.63,12.32],[130.63,12.34],[129.63,12.38],[128.63,12.42],[127.63,12.47],[126.64,12.53],[125.64,12.6],[124.64,12.68],[123.65,12.77],[122.65,12.87],[121.66,12.98],[120.66,13.1],[119.67,13.23],[118.68,13.37],[117.7,13.53],[116.71,13.69],[115.72,13.87],[114.74,14.06],[113.76,14.26],[112.79,14.47],[111.81,14.7],[110.84,14.93],[109.87,15.18],[108.91,15.44],[107.94,15.72],[106.99,16.01],[106.03,16.31],[105.09,16.63],[104.15,16.97],[103.21,17.32],[102.28,17.7],[101.36,18.09],[100.45,18.5],[99.55,18.94],[98.66,19.39],[97.79,19.88],[96.92,20.38],[96.08,20.91],[95.25,21.47],[94.44,22.06],[93.66,22.68],[92.9,23.33],[92.17,24.02],[91.47,24.73],[90.8,25.48],[90.18,26.26],[89.59,27.07],[89.06,27.91],[88.56,28.78],[88.12,29.68],[87.72,30.59],[87.36,31.53],[87.04,32.47],[86.76,33.43],[86.51,34.4],[86.3,35.38],[86.13,36.37],[85.98,37.36],[85.87,38.35],[85.78,39.34],[85.71,40.34],[85.67,41.34],[85.65,42.34],[85.65,43.34],[85.67,44.34],[85.71,45.34],[85.77,46.34],[85.84,47.34],[85.92,48.33],[86.02,49.33],[86.14,50.32],[86.26,51.31],[86.4,52.3],[86.55,53.29],[86.71,54.28],[86.88,55.26],[87.06,56.25],[87.25,57.23],[87.45,58.21],[87.65,59.19],[87.86,60.17],[88.08,61.14],[88.3,62.12],[88.53,63.09],[88.77,64.06],[89.01,65.03],[89.26,66.0],[89.51,66.97],[89.77,67.94],[90.04,68.9],[90.31,69.86],[90.59,70.82],[90.87,71.78],[91.15,72.74],[91.45,73.7],[91.74,74.65],[92.04,75.61],[92.35,76.56],[92.66,77.51],[92.97,78.46],[93.29,79.41],[93.61,80.35],[93.93,81.3],[94.26,82.25],[94.59,83.19],[94.92,84.13],[95.25,85.08],[95.58,86.02],[95.91,86.96],[96.25,87.91],[96.59,88.85],[96.92,89.79],[97.26,90.73],[97.59,91.67],[97.93,92.62],[98.26,93.56],[98.6,94.5],[98.94,95.44],[99.28,96.38],[99.62,97.32],[99.96,98.26],[100.3,99.2],[100.65,100.14],[101.01,101.07],[101.36,102.01],[101.72,102.94],[102.09,103.87],[102.46,104.8],[102.84,105.72],[103.22,106.65],[103.61,107.57],[104.01,108.49],[104.42,109.4],[104.83,110.31],[105.25,111.22],[105.68,112.12],[106.12,113.02],[106.57,113.91],[107.03,114.8],[107.5,115.68],[107.98,116.56],[108.48,117.43],[108.99,118.29],[109.51,119.14],[110.04,119.99],[110.59,120.82],[111.16,121.65],[111.74,122.46],[112.33,123.26],[112.95,124.05],[113.58,124.83],[114.23,125.59],[114.9,126.33],[115.59,127.06],[116.3,127.76],[117.02,128.45],[117.77,129.11],[118.54,129.75],[119.33,130.36],[120.14,130.95],[120.97,131.51],[121.81,132.05],[122.67,132.56],[123.55,133.04],[124.43,133.5],[125.33,133.94],[126.24,134.35],[127.17,134.74],[128.1,135.11],[129.04,135.45],[129.98,135.78],[130.93,136.08],[131.89,136.36],[132.86,136.63],[133.83,136.88],[134.8,137.11],[135.78,137.32],[136.76,137.52],[137.74,137.7],[138.72,137.87],[139.71,138.03],[140.7,138.18],[141.69,138.31],[142.69,138.43],[143.68,138.54],[144.67,138.64],[145.67,138.73],[146.67,138.81],[147.66,138.88],[148.66,138.95],[149.66,139.01],[150.66,139.06],[151.66,139.1],[152.66,139.14],[153.66,139.18],[154.66,139.2],[155.66,139.23],[156.66,139.25],[157.66,139.26],[158.66,139.28],[159.66,139.29],[160.66,139.3],[161.66,139.3],[162.66,139.31],[163.66,139.31],[164.66,139.32],[165.66,139.32],[166.66,139.32],[167.66,139.33],[168.66,139.33],[169.66,139.34],[170.66,139.35],[171.66,139.36],[172.65,139.37],[173.65,139.38],[174.65,139.39],[175.65,139.4],[176.65,139.41],[177.65,139.42],[178.65,139.43],[179.65,139.44],[180.65,139.46],[181.65,139.47],[182.65,139.48],[183.65,139.5],[184.65,139.51],[185.65,139.52],[186.65,139.54],[187.65,139.55],[188.65,139.56],[189.65,139.57],[190.65,139.57],[191.65,139.56],[192.65,139.53],[193.65,139.49],[194.65,139.43],[195.65,139.34],[196.64,139.22],[197.63,139.07],[198.61,138.88],[199.58,138.65],[200.54,138.37],[201.49,138.04],[202.41,137.65],[203.31,137.21],[204.18,136.72],[205.03,136.19],[205.86,135.64],[206.68,135.07],[207.51,134.51],[208.34,133.96],[209.19,133.42],[210.05,132.92],[210.93,132.44],[211.82,131.99],[212.73,131.57],[213.65,131.17],[214.58,130.8],[215.51,130.45],[216.46,130.13],[217.42,129.84],[218.38,129.57],[219.35,129.33],[220.33,129.11],[221.31,128.92],[222.3,128.77],[223.29,128.64],[224.28,128.54],[225.28,128.47],[226.28,128.44],[227.28,128.45],[228.28,128.5],[229.27,128.59],[230.26,128.73],[231.25,128.92],[232.22,129.16],[233.17,129.47],[234.1,129.84],[234.99,130.28],[235.86,130.78],[236.69,131.34],[237.47,131.96],[238.21,132.64],[238.9,133.36],[239.54,134.13],[240.14,134.93],[240.69,135.76],[241.21,136.62],[241.68,137.5],[242.11,138.4],[242.5,139.32],[242.86,140.25],[243.19,141.2],[243.49,142.15],[243.77,143.11],[244.01,144.08],[244.24,145.06],[244.44,146.04],[244.62,147.02],[244.78,148.01],[244.92,149.0],[245.05,149.99],[245.16,150.98],[245.25,151.98],[245.33,152.98],[245.4,153.97],[245.45,154.97],[245.5,155.97],[245.53,156.97],[245.55,157.97],[245.55,158.97],[245.55,159.97],[245.54,160.97],[245.52,161.97],[245.5,162.97],[245.46,163.97],[245.42,164.97],[245.36,165.97],[245.31,166.97],[245.24,167.96],[245.17,168.96],[245.09,169.96],[245.02,170.95],[244.94,171.95],[244.87,172.95],[244.79,173.95],[244.73,174.94],[244.67,175.94],[244.62,176.94],[244.59,177.94],[244.57,178.94],[244.58,179.94],[244.62,180.94],[244.68,181.94],[244.79,182.93],[244.95,183.92],[245.17,184.89],[245.46,185.85],[245.83,186.78],[246.31,187.66],[246.88,188.47],[247.57,189.2],[248.34,189.83],[249.19,190.36],[250.09,190.79],[251.03,191.14],[251.99,191.43],[252.96,191.66],[253.94,191.84],[254.93,191.97],[255.93,192.08],[256.93,192.15],[257.93,192.2],[258.93,192.22],[259.93,192.23],[260.93,192.22],[261.92,192.19],[262.92,192.15],[263.92,192.1],[264.92,192.04],[265.92,191.97],[266.92,191.89],[267.91,191.81],[268.91,191.71],[269.9,191.62],[270.9,191.52],[271.89,191.42],[272.89,191.31],[273.88,191.2],[274.88,191.09],[275.87,190.99],[276.86,190.88],[277.86,190.77],[278.85,190.67],[279.85,190.57],[280.84,190.47],[281.84,190.38],[282.83,190.29],[283.83,190.21],[284.83,190.14],[285.83,190.08],[286.83,190.02],[287.82,189.97],[288.82,189.93],[289.82,189.89],[290.82,189.87],[291.82,189.85],[292.82,189.84],[293.82,189.83],[294.82,189.83],[295.82,189.84],[296.82,189.85],[297.82,189.87],[298.82,189.89],[299.82,189.92],[300.82,189.95],[301.82,189.99],[302.82,190.03],[303.82,190.07],[304.82,190.11],[305.82,190.15],[306.82,190.2],[307.81,190.24],[308.81,190.29],[309.81,190.33],[310.81,190.37],[311.81,190.42],[312.81,190.45],[313.81,190.49],[314.81,190.53],[315.81,190.56],[316.81,190.59],[317.81,190.61],[318.81,190.61],[319.81,190.6],[320.81,190.57],[321.8,190.5],[322.8,190.4],[323.79,190.25],[324.76,190.04],[325.72,189.75],[326.66,189.39],[327.56,188.96],[328.42,188.45],[329.23,187.87],[330.0,187.22],[330.71,186.53],[331.38,185.78],[331.99,184.99],[332.57,184.17],[333.1,183.33],[333.59,182.46],[334.05,181.57],[334.48,180.67],[334.89,179.75],[335.27,178.83],[335.63,177.9],[335.98,176.96],[336.31,176.02],[336.64,175.07],[336.95,174.12],[337.26,173.17],[337.57,172.22],[337.87,171.26],[338.16,170.31],[338.44,169.35],[338.72,168.39],[338.99,167.42],[339.25,166.46],[339.5,165.49],[339.75,164.52],[339.99,163.55],[340.22,162.58],[340.44,161.6],[340.65,160.63],[340.86,159.65],[341.05,158.67],[341.23,157.68],[341.41,156.7],[341.57,155.71],[341.72,154.72],[341.87,153.73],[342.0,152.74],[342.12,151.75],[342.23,150.76],[342.33,149.76],[342.41,148.76],[342.48,147.77],[342.54,146.77],[342.59,145.77],[342.62,144.77],[342.64,143.77],[342.65,142.77],[342.64,141.77],[342.62,140.77],[342.58,139.77],[342.53,138.77],[342.46,137.78],[342.37,136.78],[342.27,135.78],[342.16,134.79],[342.02,133.8],[341.87,132.81],[341.71,131.82],[341.53,130.84],[341.32,129.86],[341.11,128.89],[340.87,127.91],[340.62,126.95],[340.35,125.98],[340.06,125.03],[339.75,124.07],[339.43,123.13],[339.09,122.19],[338.73,121.26],[338.35,120.33],[337.96,119.41],[337.54,118.5],[337.12,117.6],[336.67,116.7],[336.22,115.81],[335.76,114.92],[335.29,114.04],[334.81,113.16],[334.33,112.28],[333.86,111.4],[333.38,110.52],[332.91,109.64],[332.45,108.75],[331.99,107.86],[331.55,106.97],[331.12,106.06],[330.72,105.15],[330.34,104.22],[329.98,103.29],[329.67,102.34],[329.39,101.38],[329.16,100.41],[328.98,99.42],[328.87,98.43],[328.84,97.43],[328.88,96.43],[328.99,95.44],[329.18,94.45],[329.42,93.48],[329.72,92.53],[330.07,91.59],[330.46,90.67],[330.89,89.77],[331.35,88.88],[331.83,88.0],[332.33,87.14],[332.85,86.29],[333.39,85.44],[333.94,84.6],[334.49,83.77],[335.06,82.95],[335.63,82.13],[336.2,81.31],[336.77,80.49],[337.34,79.67],[337.91,78.84],[338.48,78.02],[339.04,77.19],[339.6,76.36],[340.14,75.52],[340.68,74.68],[341.21,73.83],[341.72,72.97],[342.22,72.1],[342.7,71.23],[343.16,70.34],[343.61,69.45],[344.04,68.54],[344.45,67.63],[344.85,66.71],[345.22,65.79],[345.57,64.85],[345.9,63.91],[346.21,62.95],[346.49,61.99],[346.74,61.03],[346.97,60.05],[347.17,59.07],[347.34,58.09],[347.48,57.1],[347.58,56.1],[347.65,55.11],[347.67,54.11],[347.66,53.11],[347.6,52.11],[347.5,51.11],[347.35,50.12],[347.15,49.14],[346.91,48.18],[346.61,47.22],[346.25,46.29],[345.85,45.37],[345.39,44.48],[344.89,43.62],[344.35,42.78],[343.76,41.97],[343.14,41.18],[342.49,40.43],[341.8,39.7],[341.08,39.0],[340.34,38.33],[339.58,37.69],[338.79,37.07],[337.98,36.49],[337.15,35.93],[336.3,35.4],[335.44,34.9],[334.56,34.42],[333.66,33.98],[332.75,33.57],[331.82,33.19],[330.89,32.84],[329.94,32.52],[328.98,32.24],[328.01,31.99],[327.03,31.79],[326.05,31.62],[325.05,31.49],[324.06,31.42],[323.06,31.39],[322.06,31.41],[321.06,31.49],[320.07,31.63],[319.09,31.83],[318.13,32.1],[317.19,32.45],[316.28,32.86],[315.41,33.35],[314.57,33.9],[313.78,34.51],[313.03,35.16],[312.32,35.87],[311.65,36.61],[311.02,37.39],[310.43,38.19],[309.87,39.02],[309.35,39.88],[308.86,40.75],[308.4,41.64],[307.97,42.54],[307.56,43.45],[307.18,44.38],[306.82,45.31],[306.48,46.25],[306.16,47.2],[305.86,48.15],[305.58,49.11],[305.32,50.08],[305.07,51.05],[304.84,52.02],[304.62,52.99],[304.42,53.97],[304.22,54.96],[304.05,55.94],[303.88,56.92],[303.72,57.91],[303.57,58.9],[303.43,59.89],[303.31,60.88],[303.18,61.88],[303.07,62.87],[302.96,63.86],[302.86,64.86],[302.76,65.85],[302.66,66.85],[302.57,67.84],[302.48,68.84],[302.39,69.84],[302.3,70.83],[302.22,71.83],[302.13,72.82],[302.04,73.82],[301.95,74.82],[301.85,75.81],[301.75,76.81],[301.65,77.8],[301.54,78.8],[301.42,79.79],[301.3,80.78],[301.17,81.77],[301.02,82.76],[300.87,83.75],[300.7,84.74],[300.52,85.72],[300.33,86.7],[300.12,87.68],[299.89,88.65],[299.64,89.62],[299.38,90.59],[299.09,91.54],[298.78,92.49],[298.45,93.44],[298.09,94.37],[297.7,95.29],[297.29,96.2],[296.85,97.1],[296.37,97.98],[295.87,98.84],[295.34,99.69],[294.78,100.52],[294.19,101.33],[293.58,102.12],[292.94,102.89],[292.28,103.64],[291.6,104.37],[290.9,105.08],[290.17,105.77],[289.43,106.44],[288.67,107.09],[287.89,107.72],[287.09,108.32],[286.28,108.91],[285.46,109.48],[284.62,110.02],[283.77,110.55],[282.91,111.05],[282.03,111.53],[281.15,112.0],[280.25,112.44],[279.35,112.87],[278.43,113.28],[277.51,113.66],[276.58,114.03],[275.64,114.38],[274.7,114.71],[273.75,115.02],[272.79,115.32],[271.83,115.59],[270.86,115.85],[269.89,116.08],[268.92,116.3],[267.94,116.51],[266.96,116.69],[265.97,116.85],[264.98,117.0],[263.99,117.13],[262.99,117.24],[262.0,117.33],[261.0,117.41],[260.0,117.47],[259.0,117.5],[258.0,117.52],[257.0,117.53],[256.0,117.51],[255.01,117.47],[254.01,117.42],[253.01,117.35],[252.01,117.25],[251.02,117.14],[250.03,117.01],[249.04,116.86],[248.05,116.69],[247.07,116.51],[246.09,116.3],[245.12,116.07],[244.15,115.82],[243.19,115.55],[242.23,115.26],[241.28,114.95],[240.34,114.62],[239.4,114.27],[238.48,113.89],[237.56,113.5],[236.65,113.08],[235.75,112.64],[234.86,112.18],[233.98,111.7],[233.12,111.2],[232.27,110.67],[231.43,110.12],[230.61,109.56],[229.8,108.97],[229.0,108.37],[228.22,107.75],[227.44,107.11],[226.68,106.46],[225.93,105.8],[225.2,105.13],[224.47,104.44],[223.75,103.74],[223.04,103.04],[222.34,102.32],[221.65,101.6],[220.96,100.87],[220.29,100.14],[219.61,99.4],[218.95,98.66],[218.28,97.91],[217.62,97.15],[216.97,96.4],[216.31,95.64],[215.66,94.89],[215.01,94.13],[214.36,93.37],[213.71,92.61],[213.06,91.85],[212.4,91.09],[211.75,90.34],[211.09,89.59],[210.42,88.84],[209.75,88.1],[209.08,87.36],[208.4,86.63],[207.71,85.9],[207.01,85.19],[206.3,84.48],[205.59,83.78],[204.86,83.09],[204.12,82.42],[203.37,81.76],[202.61,81.12],[201.83,80.49],[201.03,79.88],[200.22,79.29],[199.4,78.73],[198.55,78.19],[197.69,77.68],[196.82,77.2],[195.93,76.75],[195.02,76.33],[194.09,75.95],[193.15,75.61],[192.2,75.31],[191.23,75.04],[190.26,74.82],[189.28,74.64],[188.29,74.49],[187.29,74.38],[186.3,74.31],[185.3,74.26],[184.3,74.25],[183.3,74.26],[182.3,74.3],[181.3,74.36],[180.3,74.45],[179.31,74.56],[178.32,74.68],[177.33,74.83],[176.34,74.99],[175.36,75.18],[174.38,75.37],[173.4,75.59],[172.43,75.81],[171.46,76.05],[170.49,76.31],[169.53,76.57],[168.56,76.85],[167.61,77.13],[166.65,77.43],[165.7,77.74],[164.75,78.05],[163.81,78.38],[162.86,78.71],[161.92,79.05],[160.98,79.4],[160.05,79.76],[159.12,80.12],[158.19,80.49],[157.26,80.86],[156.34,81.24],[155.41,81.62],[154.49,82.01],[153.57,82.4],[152.65,82.79],[151.73,83.18],[150.81,83.57],[149.88,83.96],[148.96,84.34],[148.03,84.71],[147.1,85.07],[146.16,85.42],[145.22,85.76],[144.28,86.08],[143.32,86.39],[142.37,86.68],[141.4,86.95],[140.43,87.19],[139.46,87.41],[138.48,87.61],[137.49,87.77],[136.5,87.91],[135.51,88.01],[134.51,88.08],[133.51,88.12],[132.51,88.12],[131.51,88.09],[130.51,88.03],[129.52,87.93],[128.53,87.8],[127.54,87.62],[126.56,87.42],[125.59,87.17],[124.64,86.87],[123.7,86.53],[122.78,86.13],[121.89,85.68],[121.04,85.15],[120.24,84.55],[119.5,83.88],[118.85,83.12],[118.31,82.28],[117.89,81.37],[117.59,80.42],[117.41,79.44],[117.34,78.44],[117.39,77.44],[117.54,76.45],[117.78,75.49],[118.11,74.54],[118.51,73.62],[118.97,72.74],[119.48,71.88],[120.04,71.05],[120.64,70.25],[121.28,69.48],[121.95,68.73],[122.64,68.02],[123.37,67.33],[124.12,66.66],[124.89,66.03],[125.68,65.42],[126.5,64.84],[127.33,64.3],[128.19,63.78],[129.06,63.29],[129.95,62.83],[130.85,62.4],[131.77,61.99],[132.69,61.61],[133.62,61.25],[134.56,60.91],[135.51,60.59],[136.46,60.28],[137.42,59.98],[138.38,59.7],[139.34,59.43],[140.3,59.16],[141.27,58.91],[142.24,58.66],[143.21,58.43],[144.18,58.2],[145.16,57.97],[146.13,57.76],[147.11,57.54],[148.09,57.34],[149.07,57.13],[150.05,56.93],[151.03,56.74],[152.01,56.54],[152.99,56.35],[153.97,56.15],[154.95,55.96],[155.93,55.77],[156.91,55.57],[157.89,55.37],[158.87,55.17],[159.85,54.97],[160.83,54.76],[161.81,54.54],[162.78,54.33],[163.76,54.1],[164.73,53.87],[165.7,53.63],[166.67,53.38],[167.64,53.12],[168.6,52.86],[169.56,52.59],[170.52,52.31],[171.48,52.02],[172.44,51.73],[173.39,51.43],[174.34,51.12],[175.29,50.81],[176.24,50.49],[177.19,50.17],[178.14,49.85],[179.08,49.52],[180.02,49.18],[180.96,48.85],[181.9,48.51],[182.84,48.16],[183.78,47.82],[184.72,47.47],[185.66,47.13],[186.6,46.78],[187.53,46.43],[188.47,46.08],[189.41,45.73],[190.34,45.38],[191.28,45.03],[192.22,44.68],[193.15,44.33],[194.09,43.98],[195.03,43.64],[195.97,43.3],[196.91,42.96],[197.85,42.62],[198.8,42.29],[199.74,41.96],[200.69,41.64],[201.63,41.32],[202.58,41.0],[203.53,40.69],[204.49,40.38],[205.44,40.08],[206.4,39.79],[207.36,39.52],[208.32,39.25],[209.29,39.0],[210.26,38.76],[211.24,38.55],[212.22,38.36],[213.2,38.19],[214.2,38.05],[215.19,37.95],[216.19,37.88],[217.19,37.85],[218.19,37.87],[219.18,37.94],[220.18,38.06],[221.16,38.23],[222.13,38.47],[223.09,38.76],[224.02,39.13],[224.93,39.55],[225.8,40.03],[226.65,40.55],[227.48,41.12],[228.27,41.73],[229.04,42.36],[229.79,43.02],[230.52,43.71],[231.23,44.42],[231.92,45.14],[232.6,45.88],[233.26,46.63],[233.91,47.39],[234.54,48.16],[235.17,48.94],[235.79,49.72],[236.4,50.51],[237.01,51.31],[237.61,52.11],[238.21,52.91],[238.8,53.71],[239.4,54.52],[239.99,55.32],[240.59,56.12],[241.19,56.92],[241.79,57.72],[242.39,58.52],[242.99,59.32],[243.6,60.11],[244.21,60.9],[244.83,61.69],[245.45,62.48],[246.07,63.26],[246.71,64.03],[247.35,64.8],[247.99,65.57],[248.64,66.32],[249.31,67.07],[249.98,67.81],[250.65,68.55],[251.34,69.27],[252.04,69.99],[252.75,70.69],[253.47,71.39],[254.2,72.07],[254.94,72.74],[255.7,73.4],[256.46,74.04],[257.24,74.67],[258.03,75.28],[258.83,75.88],[259.64,76.46],[260.47,77.03],[261.31,77.58],[262.15,78.11],[263.01,78.62],[263.88,79.11],[264.77,79.58],[265.67,80.02],[266.58,80.42],[267.51,80.8],[268.45,81.13],[269.41,81.41],[270.38,81.64],[271.37,81.8],[272.37,81.88],[273.37,81.87],[274.36,81.75],[275.33,81.51],[276.26,81.14],[277.12,80.64],[277.91,80.03],[278.62,79.32],[279.24,78.54],[279.8,77.71],[280.3,76.85],[280.75,75.95],[281.16,75.04],[281.52,74.11],[281.86,73.17],[282.16,72.22],[282.44,71.25],[282.68,70.29],[282.9,69.31],[283.1,68.33],[283.27,67.34],[283.42,66.35],[283.55,65.36],[283.66,64.37],[283.75,63.37],[283.83,62.38],[283.9,61.38],[283.96,60.38],[284.01,59.38],[284.06,58.38],[284.11,57.38],[284.15,56.39],[284.2,55.39],[284.26,54.39],[284.32,53.39],[284.4,52.39],[284.48,51.4],[284.58,50.4],[284.7,49.41],[284.84,48.42],[284.99,47.43],[285.16,46.44],[285.33,45.46],[285.52,44.48],[285.71,43.5],[285.9,42.51],[286.1,41.53],[286.29,40.55],[286.49,39.57],[286.67,38.59],[286.85,37.61],[287.02,36.62],[287.17,35.63],[287.31,34.64],[287.43,33.65],[287.52,32.65],[287.58,31.65],[287.61,30.65],[287.61,29.65],[287.56,28.66],[287.46,27.66],[287.31,26.67],[287.11,25.69],[286.84,24.73],[286.5,23.79],[286.1,22.87],[285.64,21.98],[285.13,21.13],[284.56,20.3],[283.95,19.52],[283.29,18.76],[282.59,18.05],[281.85,17.37],[281.09,16.72],[280.31,16.1],[279.5,15.51],[278.68,14.95],[277.84,14.4],[276.98,13.88]],"wall":[11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,10.98,10.96,10.92,10.88,10.83,10.77,10.72,10.66,10.61,10.57,10.54,10.51,10.5,10.49,10.49,10.49,10.49,10.49,10.49,10.49,10.49,10.49,10.5,10.52,10.54,10.58,10.62,10.68,10.74,10.79,10.85,10.89,10.93,10.97,10.99,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,10.99,10.94,10.85,10.72,10.56,10.36,10.13,9.86,9.57,9.27,8.98,8.72,8.47,8.25,8.06,7.89,7.75,7.64,7.56,7.5,7.46,7.43,7.42,7.42,7.42,7.42,7.42,7.42,7.42,7.42,7.44,7.47,7.52,7.6,7.71,7.84,8.01,8.22,8.46,8.73,9.04,9.36,9.69,9.98,10.24,10.47,10.66,10.81,10.92,10.98,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,10.99,10.95,10.89,10.82,10.72,10.62,10.5,10.36,10.22,10.09,9.97,9.86,9.77,9.69,9.62,9.56,9.5,9.45,9.39,9.34,9.29,9.24,9.18,9.13,9.08,9.02,8.98,8.93,8.9,8.86,8.84,8.82,8.8,8.79,8.78,8.78,8.78,8.78,8.78,8.78,8.78,8.78,8.78,8.78,8.78,8.79,8.8,8.82,8.84,8.87,8.9,8.95,9.0,9.06,9.12,9.19,9.27,9.36,9.45,9.55,9.65,9.76,9.87,9.99,10.11,10.24,10.37,10.5,10.61,10.71,10.8,10.87,10.92,10.97,10.99,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,10.98,10.93,10.84,10.71,10.55,10.35,10.12,9.87,9.59,9.3,9.03,8.78,8.54,8.33,8.14,7.98,7.83,7.72,7.62,7.55,7.5,7.46,7.44,7.42,7.42,7.42,7.42,7.42,7.42,7.42,7.42,7.42,7.44,7.46,7.5,7.56,7.63,7.73,7.85,7.99,8.16,8.35,8.57,8.8,9.05,9.33,9.61,9.89,10.14,10.37,10.56,10.72,10.84,10.93,10.99,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,10.99,10.97,10.95,10.93,10.9,10.88,10.85,10.83,10.81,10.79,10.78,10.78,10.78,10.78,10.78,10.78,10.78,10.78,10.78,10.78,10.78,10.79,10.81,10.83,10.85,10.88,10.9,10.92,10.95,10.97,10.98,10.99,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,10.98,10.94,10.89,10.83,10.78,10.72,10.66,10.61,10.55,10.51,10.49,10.49,10.49,10.49,10.49,10.49,10.49,10.5,10.53,10.57,10.63,10.69,10.74,10.8,10.86,10.91,10.96,10.99,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,10.99,10.98,10.96,10.94,10.92,10.9,10.87,10.85,10.82,10.81,10.79,10.78,10.78,10.78,10.78,10.78,10.78,10.78,10.78,10.78,10.78,10.78,10.79,10.8,10.82,10.85,10.87,10.9,10.92,10.94,10.96,10.98,10.99,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,10.98,10.93,10.85,10.74,10.62,10.47,10.31,10.13,9.94,9.76,9.6,9.45,9.33,9.22,9.12,9.04,8.97,8.92,8.87,8.84,8.82,8.8,8.79,8.78,8.78,8.78,8.78,8.78,8.78,8.78,8.78,8.78,8.78,8.79,8.8,8.81,8.83,8.86,8.89,8.92,8.96,9.0,9.04,9.09,9.13,9.18,9.22,9.27,9.31,9.35,9.38,9.42,9.46,9.5,9.54,9.59,9.64,9.71,9.77,9.85,9.94,10.05,10.17,10.3,10.43,10.56,10.67,10.76,10.85,10.92,10.97,10.99,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0,11.0],"kerbs":[[178,207,-1],[296,313,-1],[380,395,-1],[395,443,1],[475,500,-1],[559,582,-1],[656,678,1],[704,775,-1],[821,844,1],[943,965,-1],[1007,1061,1],[1141,1166,1],[1210,1241,-1],[1274,1302,-1]],"trees":[[138.8,-27.0,1.16],[27.7,113.2,1.0],[21.3,102.9,0.82],[187.3,-56.5,0.85],[183.3,219.2,0.87],[94.3,146.6,1.32],[427.2,-65.0,1.27],[123.7,-29.4,0.86],[132.0,215.3,0.9],[160.3,117.5,0.83],[22.0,-6.9,1.17],[128.2,207.4,1.18],[227.8,236.8,1.2],[122.9,275.0,0.86],[180.5,193.8,0.88],[211.8,-67.6,1.17],[382.6,32.3,1.18],[197.3,224.0,1.32],[205.2,159.9,0.83],[305.7,153.7,1.35],[359.0,21.7,1.01],[291.2,-73.7,1.05],[69.9,-39.3,0.83],[335.2,-34.8,0.94],[168.5,235.4,0.84],[194.2,118.2,1.29],[357.8,232.7,0.95],[386.5,266.8,0.88],[73.5,2.6,0.93],[111.8,-80.4,1.03],[416.9,169.5,1.08],[268.6,164.3,0.83],[393.3,202.1,1.28],[172.0,-44.2,1.15],[23.2,-57.4,0.91],[67.4,41.9,0.83],[-4.2,-26.8,0.86],[156.4,-72.6,1.28],[267.1,-27.8,0.94],[49.9,227.2,1.35],[33.6,-44.7,0.99],[112.7,219.9,0.89],[5.9,264.4,1.09],[60.5,115.9,0.81],[229.1,274.4,1.27],[303.4,13.2,1.0],[69.5,199.2,1.09],[94.2,213.6,1.34],[372.5,211.6,1.25],[322.7,0.7,1.08],[152.8,-71.4,0.82],[301.8,266.4,1.05],[409.8,277.9,1.33],[95.9,-10.3,0.91],[271.5,245.9,1.26],[207.6,155.9,1.24],[33.1,158.6,1.3],[207.0,-16.9,1.23],[142.6,209.7,1.33],[414.2,182.0,0.89],[51.8,-26.9,1.3],[352.1,-28.7,1.25],[429.0,157.4,0.99],[238.2,-34.2,0.81],[424.8,154.7,1.09],[408.3,76.1,1.28],[360.8,-5.1,0.94],[180.9,-34.2,1.3],[253.5,247.4,1.03],[401.3,100.8,1.09],[227.1,-75.1,1.04],[76.6,-80.5,1.24],[71.8,90.5,1.2],[342.3,-43.3,1.11],[399.0,79.5,1.14],[411.8,172.7,1.28],[412.1,12.6,1.11],[412.6,224.0,0.88],[49.4,79.1,0.84],[102.0,-55.3,1.17],[342.2,244.7,0.88],[312.2,158.5,0.88],[385.9,270.4,0.92],[416.7,63.1,1.07],[433.2,221.2,0.89],[186.4,105.8,0.99],[314.9,-74.8,1.1],[190.3,-75.3,0.98],[24.1,276.8,1.23],[425.2,-43.8,0.95],[13.1,201.8,0.95],[52.9,71.8,1.3],[357.7,12.3,0.88],[401.9,125.9,1.19],[35.2,-61.0,1.18],[183.6,-55.5,1.32],[276.1,210.0,0.85],[374.1,-57.7,1.27],[240.1,255.5,0.95],[52.8,110.0,0.93],[44.0,-23.1,0.83],[130.5,194.7,0.96],[216.7,-17.1,0.99],[3.7,9.3,0.81],[79.4,91.0,1.31],[42.6,216.3,1.04],[214.5,222.0,1.02],[219.6,168.5,1.34],[147.1,221.2,1.19],[149.3,-62.1,0.87],[26.9,187.9,0.94],[67.8,-51.1,1.26],[380.4,162.3,0.96],[198.7,-24.5,1.05],[112.0,268.3,1.33],[422.5,30.8,1.0],[-3.9,57.1,1.06],[217.9,-8.7,1.08],[-2.2,14.3,0.85],[172.2,-66.7,0.81],[312.1,238.2,1.01],[139.8,276.7,0.88],[315.7,152.3,0.82],[364.9,242.9,1.15],[320.0,213.9,0.88],[364.7,211.1,1.25],[253.8,243.2,1.18],[302.1,1.8,0.82],[54.5,49.4,0.86],[365.1,121.5,1.15],[272.5,165.9,1.07],[-2.9,208.6,1.21],[287.1,-57.9,1.21],[107.1,-54.8,0.95],[318.0,-7.2,1.21],[426.9,98.0,1.01],[207.4,167.0,1.22],[268.4,152.1,0.84],[60.8,10.6,1.21],[1.2,-59.8,0.95],[292.7,170.1,1.17],[124.2,106.2,1.06],[201.8,-38.8,1.29],[83.7,274.3,1.31],[3.4,85.2,1.25],[423.6,81.8,0.95],[88.4,262.4,0.92],[252.7,-30.3,1.09],[416.8,-33.6,1.25],[220.5,241.0,1.19],[97.9,245.0,1.07],[6.6,-80.6,1.07],[57.8,43.3,0.97],[367.1,-81.3,1.21],[366.6,-38.2,1.31],[310.8,246.4,0.96],[437.1,132.6,1.0],[17.0,-44.9,1.26],[121.9,258.8,0.94],[418.3,240.1,1.25],[274.5,250.7,1.32],[17.5,184.8,1.05],[122.2,-64.1,1.31],[51.9,90.0,0.99],[127.3,187.2,1.34],[110.7,157.0,0.97],[69.6,-23.0,0.91],[396.1,99.1,0.92],[396.2,280.9,1.05],[57.4,-11.8,0.85],[146.8,-48.7,0.93],[387.8,191.1,1.03],[178.6,109.0,1.01],[145.1,-59.3,0.95],[423.4,-36.1,1.08],[274.0,232.3,0.92],[417.3,227.1,1.28],[5.3,-70.2,1.19],[391.6,90.4,1.12],[-4.3,60.7,1.31],[360.6,229.6,1.33],[105.5,-42.2,0.88],[226.5,166.5,1.32],[314.7,153.8,1.22],[197.8,118.9,0.82],[341.4,2.8,1.31],[52.2,9.8,1.15],[304.4,-41.1,0.84],[261.3,-78.1,0.97],[199.3,267.3,1.15],[386.3,91.2,0.93],[104.9,267.9,1.19],[131.5,-74.0,1.07],[109.4,161.1,1.31],[95.9,-69.5,0.99],[181.5,166.6,0.91],[218.8,-7.2,1.33],[133.4,216.7,0.93],[93.5,195.0,0.96],[416.4,98.6,0.9],[289.7,263.6,0.88],[169.6,-4.4,1.34],[58.4,-63.0,0.83],[169.5,245.1,1.29],[319.5,281.3,1.31],[141.2,-14.4,1.31],[325.5,-70.3,1.17],[142.3,-20.3,0.8],[119.3,46.1,1.33],[50.3,269.2,0.91],[153.3,217.3,1.25],[186.8,-64.0,1.06],[160.4,252.9,0.91],[156.7,244.7,0.82],[177.2,213.7,1.22],[13.6,-69.2,0.83],[402.3,11.7,1.21],[392.8,41.6,0.95],[419.0,142.8,0.94],[117.5,-80.5,1.22],[400.7,148.9,1.32],[6.4,3.2,1.06],[418.6,265.4,1.01],[213.8,256.0,0.9],[350.4,187.0,1.25],[140.5,34.4,1.0],[341.4,-53.1,0.91],[328.4,8.1,0.84],[10.6,119.3,0.98],[428.9,239.8,1.34],[112.7,-51.3,0.85],[216.0,176.5,1.05],[269.8,163.6,1.21],[370.0,160.0,0.87],[367.3,25.1,1.11],[160.5,186.8,0.91],[63.4,240.1,1.12],[434.3,102.8,0.93],[433.7,-44.7,1.06],[357.7,224.2,1.3],[13.5,25.0,0.87],[79.4,272.4,1.12],[406.8,53.6,1.28],[339.4,262.5,0.86],[58.1,-7.6,0.94],[85.6,-77.8,0.98],[295.5,-14.5,0.97],[85.6,207.7,1.1],[23.6,-45.0,1.02],[35.9,-22.3,1.18],[131.6,265.2,0.97],[179.7,232.8,1.35],[156.4,-10.1,1.2],[85.7,-79.8,1.3],[183.0,216.8,1.02],[385.9,85.9,0.89],[2.2,118.9,1.15],[397.8,-49.5,1.14],[159.6,101.8,0.88],[404.7,-42.3,1.07],[351.4,270.2,0.91],[51.6,261.5,1.34],[209.0,-62.5,1.31],[167.1,247.4,1.14],[360.1,-23.6,1.23],[369.8,220.0,0.9],[50.0,8.1,1.2],[392.3,-66.9,1.11],[330.5,-68.0,1.26],[47.7,136.4,1.1],[183.8,158.0,1.05],[189.4,-73.4,1.14],[198.2,-16.5,1.06],[43.0,-35.1,1.04],[36.2,79.0,1.08],[13.7,149.8,0.85],[221.7,-62.2,1.08],[162.7,264.3,0.87],[374.5,280.8,1.2],[355.9,-11.4,1.34],[213.1,266.4,1.3],[68.6,205.2,1.31],[24.6,45.9,1.22],[65.8,244.6,0.95],[356.2,-29.6,1.08],[402.3,-6.1,0.94],[11.9,-15.6,0.89],[409.6,165.6,1.29],[70.2,203.9,0.86],[154.7,236.0,1.11],[252.0,239.5,0.86],[434.6,147.4,1.02],[348.2,14.5,1.34],[73.8,188.9,0.83],[358.0,10.5,1.15],[430.6,131.4,1.17],[133.8,-81.3,0.82],[61.7,142.4,1.04],[222.3,244.2,0.87],[96.1,155.9,0.81],[-3.2,47.3,0.86],[85.9,145.3,1.06],[55.2,259.1,0.93],[61.6,-47.0,1.15],[380.8,202.9,1.02],[112.4,-77.7,1.15],[409.9,185.2,0.94],[395.0,-65.9,1.09],[21.5,201.7,0.81],[239.2,260.7,0.88],[83.8,139.5,1.08],[279.2,214.3,0.9],[17.1,241.9,1.23],[311.9,-79.6,1.26],[95.5,-43.6,0.93],[12.8,40.3,1.21],[302.9,225.9,1.19],[188.4,205.2,1.09],[112.9,151.9,1.33],[91.6,238.5,0.81],[324.5,262.1,1.21],[140.1,238.6,0.98],[101.4,248.6,1.15],[301.9,160.3,1.34],[203.2,223.9,1.18],[374.7,77.3,1.2],[247.8,30.2,0.92],[270.9,-53.6,1.3],[59.6,-72.1,0.86],[406.3,43.7,0.88],[8.3,-66.7,1.18],[275.8,171.9,1.21],[24.7,133.1,1.0],[357.0,216.5,1.29],[24.8,234.1,1.3],[413.1,-42.9,0.91],[45.1,-69.4,1.27],[360.3,148.1,0.96],[39.8,-46.3,1.22],[183.0,-74.3,0.94],[120.6,178.7,1.0],[137.5,269.1,1.08],[372.0,143.2,0.82],[307.1,114.0,0.92],[376.8,-48.8,1.25],[71.0,-81.4,0.91],[332.6,274.2,0.8],[347.8,-14.7,1.07],[149.1,221.0,0.94],[412.9,21.4,0.92],[44.2,149.9,0.84],[170.1,242.3,0.85],[388.4,-72.7,0.91],[112.0,246.3,1.08],[163.3,240.0,0.93],[199.4,111.6,1.21],[149.7,37.0,0.89],[368.3,159.2,1.21],[70.6,77.9,1.23],[251.7,-36.0,1.05],[386.9,4.7,0.91],[128.9,174.1,1.26],[64.0,-25.1,0.94],[140.0,108.2,0.89],[140.7,-13.0,1.34],[317.8,-44.8,1.33],[40.6,58.0,1.34],[187.9,-10.5,1.15],[42.9,-6.7,1.01],[10.6,63.4,1.24],[58.3,137.9,1.02],[323.2,248.7,1.04],[314.9,238.6,1.23],[305.1,228.5,1.17],[38.9,70.9,1.23],[310.9,147.4,0.94],[294.1,256.8,0.9],[167.5,96.5,1.34],[12.5,115.9,0.89],[341.2,260.6,1.09],[40.3,127.3,1.1],[312.7,104.6,1.15],[362.1,108.1,1.03],[414.7,-5.4,1.18],[169.1,195.8,0.87],[430.8,47.5,0.83],[1.5,70.5,1.03],[323.4,260.4,1.09],[92.4,209.9,1.02],[89.4,-34.8,1.23],[95.5,269.1,0.99],[278.0,216.2,1.25],[238.0,-36.3,1.26],[152.5,227.9,0.95],[184.0,-14.2,0.8],[277.4,158.2,1.0],[406.2,229.2,0.83],[361.6,247.9,1.23],[57.7,220.8,1.15],[2.3,-77.7,1.32],[40.5,-29.9,0.93],[63.1,247.3,1.24],[69.9,242.6,1.13],[390.8,205.1,1.26],[82.9,170.4,1.09],[385.8,120.2,0.95],[99.2,-31.2,1.07],[21.5,88.2,0.88],[234.1,232.3,0.8],[367.3,88.5,1.11],[289.7,224.2,1.01],[180.8,267.9,0.84],[277.2,149.7,0.82],[265.1,166.6,1.31],[141.7,275.6,1.08],[209.9,244.9,0.82],[313.1,145.8,0.99],[376.5,51.4,1.06],[227.9,198.7,0.92],[240.5,219.1,0.96]],"stands":[189.0,166.2],"corners":[{"id":"cabane","num":1,"name":"Cabane","side":"G","level":"moyen","brake":{"s0":176,"s1":191,"v0":70,"before":12},"v_min":59,"s_apex":188,"s_turnin":173,"s_exit":230,"sens_ms":206,"stay":null,"kind":"Gauche ~80°, fin de la ligne droite du haut","apex":"tardive","entry":"Freine droit sur le côté droit de la piste, relâche avant de braquer.","exit":"Plein gaz dès la corde, laisse filer le kart à droite : 200 m de plein gaz derrière."},{"id":"stands","num":2,"name":"Courbe des stands","side":"G","level":"afond","brake":null,"v_min":67,"s_apex":300,"s_turnin":260,"s_exit":320,"sens_ms":157,"stay":"gauche","kind":"Gauche rapide ~45°","apex":"géométrique","entry":"À fond. Une seule corde, volant le plus calme possible.","exit":"Puis replace-toi à gauche dans la ligne droite du bas pour préparer le Club-house."},{"id":"clubhouse","num":3,"name":"Club-house","side":"D","level":"fort","brake":{"s0":396,"s1":418,"v0":71,"before":23},"v_min":43,"s_apex":419,"s_turnin":404,"s_exit":473,"sens_ms":153,"stay":"milieu puis droite","kind":"Droite ~105°, fin de la ligne droite du bas","apex":"tardive","entry":"Arrive à gauche, gros freinage en ligne droite (le plus violent du tour avec le Cœur), relâche avant de braquer.","exit":"Ne sors pas jusqu'au bord gauche : reste au milieu puis décale-toi à droite, l'Entrée stands arrive 40 m plus loin."},{"id":"entree","num":4,"name":"Entrée stands","side":"G","level":"fort","brake":{"s0":463,"s1":475,"v0":55,"before":12},"v_min":38,"s_apex":475,"s_turnin":439,"s_exit":504,"sens_ms":203,"stay":null,"kind":"Gauche ~85°","apex":"tardive","entry":"Depuis la droite, freinage fort mais court.","exit":"Gaz tôt, toute la largeur à droite : la ligne droite du bas (gris) part de là."},{"id":"descente","num":5,"name":"Descente","side":"G","level":"moyen","brake":{"s0":547,"s1":556,"v0":59,"before":10},"v_min":51,"s_apex":557,"s_turnin":529,"s_exit":577,"sens_ms":167,"stay":null,"kind":"Gauche ~80°, au pied de la montée","apex":"tardive","entry":"Un coup de frein franc et court, puis relâche.","exit":"Sortie critique : derrière, ça MONTE (c'était la descente en sens normal). Avec un 270cc, chaque km/h perdu ici se paie jusqu'au Pif-Paf."},{"id":"pifpaf","num":6,"name":"Pif-Paf","side":"D","level":"leger","brake":{"s0":642,"s1":650,"v0":64,"before":8},"v_min":58,"s_apex":650,"s_turnin":624,"s_exit":670,"sens_ms":102,"stay":"droite","kind":"Enchaînement petite gauche, DROITE, petite gauche (en montée)","apex":"une seule corde à droite","entry":"Efface l'enchaînement : ligne la plus droite possible, une seule corde nette à droite. En montée tu arriveras plus lent que le modèle : souvent un simple lever suffit.","exit":"Finis côté droit : l'épingle du Relevé (gauche) se prend depuis la droite."},{"id":"releve","num":7,"name":"Relevé","side":"G","level":"moyen","brake":{"s0":688,"s1":732,"v0":62,"before":46},"v_min":43,"s_apex":728,"s_turnin":713,"s_exit":748,"sens_ms":218,"stay":null,"kind":"Épingle gauche ~140°, virage relevé","apex":"tardive","entry":"Freinage droit côté droit, puis retiens un peu : le virage se referme. Reste sur la partie relevée, ne plonge pas à plat à l'intérieur.","exit":"Gaz dès que le kart est aligné vers la descente du Raccord."},{"id":"raccord","num":8,"name":"Raccord","side":"D","level":"afond","brake":null,"v_min":59,"s_apex":818,"s_turnin":803,"s_exit":838,"sens_ms":165,"stay":null,"kind":"Longue droite en deux temps","apex":"longue corde à droite","entry":"À fond. Reste serré à l'intérieur droit sur toute la courbe.","exit":"Pas de dérive : c'est ici que tu prends la vitesse qui t'emmène au Cœur."},{"id":"cinq","num":9,"name":"Courbe du 5","side":"G","level":"lever","brake":{"s0":914,"s1":924,"v0":67,"before":8},"v_min":65,"s_apex":922,"s_turnin":876,"s_exit":976,"sens_ms":92,"stay":"gauche","kind":"Gauche ~50° (au niveau du virage 5 junior)","apex":"précoce","entry":"Gros lever ou effleurement du frein pour rester serré à gauche.","exit":"RESTE à gauche : c'est de là que tu freines pour le Cœur, 45 m plus loin."},{"id":"coeur","num":10,"name":"Cœur","side":"D","level":"fort","brake":{"s0":969,"s1":993,"v0":68,"before":24},"v_min":30,"s_apex":993,"s_turnin":940,"s_exit":1040,"sens_ms":259,"stay":null,"kind":"Épingle droite ~170°, le point le plus lent du tour","apex":"tardive","entry":"Depuis la gauche, freinage le plus long du tour, droit. Le frein agit surtout à l'arrière : relâche AVANT de braquer, sinon tête-à-queue.","exit":"La sortie qui vaut le plus : gaz à fond dès que tu vois la sortie, toute la largeur."},{"id":"milieu","num":11,"name":"Courbe du milieu","side":"D","level":"leger","brake":{"s0":1101,"s1":1110,"v0":62,"before":8},"v_min":56,"s_apex":1109,"s_turnin":1071,"s_exit":1159,"sens_ms":119,"stay":"droite","kind":"Droite ~55° (sans nom sur le plan)","apex":"géométrique","entry":"Coup de frein bref ou gros lever.","exit":"RESTE à droite : l'épingle du Retour (gauche) se freine depuis la droite."},{"id":"retour","num":12,"name":"Retour","side":"G","level":"fort","brake":{"s0":1156,"s1":1174,"v0":62,"before":17},"v_min":32,"s_apex":1173,"s_turnin":1117,"s_exit":1193,"sens_ms":236,"stay":null,"kind":"Épingle gauche ~125°","apex":"tardive","entry":"Depuis la droite, freinage fort et droit.","exit":"Priorité absolue : cette sortie lance la Ligne droite puis toute la ligne droite du haut."},{"id":"lignedroite","num":13,"name":"Ligne droite","side":"G","level":"afond","brake":null,"v_min":53,"s_apex":1238,"s_turnin":1223,"s_exit":13,"sens_ms":179,"stay":null,"kind":"Gauche ~85°, entrée de la ligne droite du haut","apex":"tardive","entry":"À fond. Corde à gauche, ne freine pas par réflexe.","exit":"Laisse filer jusqu'au bord droit : entre dans la ligne droite avec toute la largeur. Aspiration derrière le kart devant pour l'attaquer à la Cabane."}]};
+(function(){
+"use strict";
+const $ = s => document.querySelector(s);
+const fmt = (x, d=1) => x.toFixed(d).replace(".", ",");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2*Math.PI; while (d < -Math.PI) d += 2*Math.PI; return d; };
+const fmtLap = t => { if (!isFinite(t)) return "–"; const m = Math.floor(t/60), s = t - m*60; return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1).replace(".", ","); };
+const fmtSigned = (x, d=1) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(d).replace(".", ",");
+
+if (!window.THREE) { $("#loading").textContent = "La 3D n'a pas pu se charger. Vérifie ta connexion puis recharge la page."; return; }
+
+/* ================= Données ================= */
+const L = GD.L, LINE = GD.line, LS = GD.line_s, NL = LINE.length, CEN = GD.center, NC = CEN.length, WALL = GD.wall, CORN = GD.corners;
+const MODEL_LAP = GD.lap;
+document.querySelectorAll(".lapModel").forEach(e => e.textContent = Math.round(MODEL_LAP));
+const LV = {
+  fort:{label:"Frein fort",cue:"Frein fort",say:"frein fort",hex:0xff3b3b,css:"#ff3b3b",rank:4},
+  moyen:{label:"Frein moyen",cue:"Frein moyen",say:"frein moyen",hex:0xff7a45,css:"#ff7a45",rank:3},
+  leger:{label:"Frein léger",cue:"Frein léger",say:"frein léger",hex:0xffad4d,css:"#ffad4d",rank:2},
+  lever:{label:"Lever",cue:"Lève",say:"lève",hex:0xf2d04c,css:"#f2d04c",rank:1},
+  afond:{label:"À fond",cue:"À fond",say:"à fond",hex:0x3ddc84,css:"#3ddc84",rank:0}
+};
+// Tangentes et normales (droite du sens de marche) de la ligne médiane
+const CT = [], CN = [];
+for (let i = 0; i < NC; i++) {
+  const a = CEN[(i-1+NC)%NC], b = CEN[(i+1)%NC]; const dx = b[0]-a[0], dz = b[1]-a[1], n = Math.hypot(dx, dz) || 1;
+  CT.push([dx/n, dz/n]); CN.push([-dz/n, dx/n]);
+}
+const wrapS = s => ((s % L) + L) % L;
+const rel = (s, ref) => wrapS(s - ref);
+function segAtS(s){
+  s = wrapS(s);
+  if (s >= LS[NL-1]) return [NL-1, (s - LS[NL-1]) / (L - LS[NL-1])];
+  let lo = 0, hi = NL - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (LS[m] <= s) lo = m; else hi = m; }
+  return [lo, (s - LS[lo]) / (LS[lo+1] - LS[lo])];
+}
+function lineAt(s){
+  const [i, f] = segAtS(s); const a = LINE[i], b = LINE[(i+1)%NL];
+  const tb = i + 1 < NL ? b[3] : MODEL_LAP;
+  return {x:a[0]+(b[0]-a[0])*f, z:a[1]+(b[1]-a[1])*f, v:a[2]+(b[2]-a[2])*f, t:a[3]+(tb-a[3])*f, th:Math.atan2(b[1]-a[1], b[0]-a[0])};
+}
+function lineAtT(t){
+  t = ((t % MODEL_LAP) + MODEL_LAP) % MODEL_LAP;
+  let lo = 0, hi = NL - 1;
+  if (t >= LINE[hi][3]) { const a = LINE[hi], b = LINE[0], f = (t - a[3]) / (MODEL_LAP - a[3]); return {x:a[0]+(b[0]-a[0])*f, z:a[1]+(b[1]-a[1])*f, th:Math.atan2(b[1]-a[1], b[0]-a[0]), s:LS[hi]+f*(L-LS[hi])}; }
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (LINE[m][3] <= t) lo = m; else hi = m; }
+  const a = LINE[lo], b = LINE[hi], f = (t - a[3]) / ((b[3] - a[3]) || 1);
+  return {x:a[0]+(b[0]-a[0])*f, z:a[1]+(b[1]-a[1])*f, th:Math.atan2(b[1]-a[1], b[0]-a[0]), s:LS[lo]+f*(LS[hi]-LS[lo])};
+}
+const tModel = s => lineAt(s).t;
+const vModel = s => lineAt(s).v;
+
+/* ================= Réglages persistants ================= */
+const PREF_KEY = "kart-bisca-envers-v1";
+let prefs = {};
+try { prefs = JSON.parse(localStorage.getItem(PREF_KEY) || "{}") || {}; } catch (e) { prefs = {}; }
+const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {} };
+["aPaint","aCues","aVoice","aGhost","aGrade","aSound"].forEach(id => { if (typeof prefs[id] === "boolean") $("#"+id).checked = prefs[id]; $("#"+id).addEventListener("change", e => { prefs[id] = e.target.checked; savePrefs(); }); });
+prefs.best = prefs.best || {};
+
+/* ================= Scène 3D ================= */
+const canvas = $("#gl");
+const renderer = new THREE.WebGLRenderer({canvas, antialias: (window.devicePixelRatio || 1) < 2, powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+const scene = new THREE.Scene();
+const SKY = 0xb9cfdf;
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 70, 300);
+const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 700);
+scene.add(new THREE.HemisphereLight(0xe8f2ff, 0x34502a, 0.95));
+const sun = new THREE.DirectionalLight(0xfff4e0, 0.6); sun.position.set(-120, 200, -60); scene.add(sun);
+
+function noiseTex(base, varAmt, size, lines){
+  const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d");
+  g.fillStyle = base; g.fillRect(0, 0, size, size);
+  const img = g.getImageData(0, 0, size, size), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * varAmt; d[i] = clamp(d[i]+n,0,255); d[i+1] = clamp(d[i+1]+n,0,255); d[i+2] = clamp(d[i+2]+n,0,255); }
+  g.putImageData(img, 0, 0);
+  if (lines) { g.fillStyle = "#e9ecee"; g.fillRect(3, 0, 5, size); g.fillRect(size-8, 0, 5, size); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+}
+// Herbe
+const grassTex = noiseTex("#4a7438", 26, 128, false); grassTex.repeat.set(260, 260);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshLambertMaterial({map:grassTex}));
+ground.rotation.x = -Math.PI/2; ground.position.set(300, -0.02, 150); scene.add(ground);
+
+const HALF = 4.0;
+function ribbon(points, colorFn, y, opts){ // points: [{x,z,nx,nz}], offsets a..b ; non indexé pour couleurs franches
+  const pos = [], col = [], uv = [];
+  const c = new THREE.Color();
+  for (let i = 0; i < points.length - 1; i++) {
+    const p = points[i], q = points[i+1];
+    const a0 = [p.x + p.nx*p.a, p.z + p.nz*p.a], b0 = [p.x + p.nx*p.b, p.z + p.nz*p.b];
+    const a1 = [q.x + q.nx*q.a, q.z + q.nz*q.a], b1 = [q.x + q.nx*q.b, q.z + q.nz*q.b];
+    pos.push(a0[0],y,a0[1], b0[0],y,b0[1], a1[0],y,a1[1],  b0[0],y,b0[1], b1[0],y,b1[1], a1[0],y,a1[1]);
+    if (colorFn) { c.set(colorFn(i, p)); for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b); }
+    const v0 = p.v || 0, v1 = q.v || 0;
+    uv.push(0,v0, 1,v0, 0,v1, 1,v0, 1,v1, 0,v1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  if (colorFn) g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return g;
+}
+// Piste
+const trackPts = [];
+for (let i = 0; i <= NC; i++) { const k = i % NC; trackPts.push({x:CEN[k][0], z:CEN[k][1], nx:CN[k][0], nz:CN[k][1], a:-HALF, b:HALF, v:i/4}); }
+const asphalt = noiseTex("#4b5156", 22, 128, true);
+const track = new THREE.Mesh(ribbon(trackPts, null, 0.01), new THREE.MeshLambertMaterial({map:asphalt}));
+scene.add(track);
+// Vibreurs (intérieur des virages)
+GD.kerbs.forEach(([i0, i1, side]) => {
+  const pts = [];
+  for (let i = i0; i <= i1; i++) { const k = ((i % NC) + NC) % NC; const a = side > 0 ? HALF : -HALF - 0.9, b = side > 0 ? HALF + 0.9 : -HALF; pts.push({x:CEN[k][0], z:CEN[k][1], nx:CN[k][0], nz:CN[k][1], a, b}); }
+  scene.add(new THREE.Mesh(ribbon(pts, i => (i % 2 ? 0xf2f2f2 : 0xd9262c), 0.016), new THREE.MeshLambertMaterial({vertexColors:true})));
+});
+// Murs de pneus
+function wallGeom(side){
+  const pos = [], col = []; const c = new THREE.Color();
+  for (let i = 0; i < NC; i++) {
+    const j = (i + 1) % NC;
+    const pa = [CEN[i][0] + CN[i][0]*WALL[i]*side, CEN[i][1] + CN[i][1]*WALL[i]*side];
+    const pb = [CEN[j][0] + CN[j][0]*WALL[j]*side, CEN[j][1] + CN[j][1]*WALL[j]*side];
+    const h = 0.62;
+    pos.push(pa[0],0,pa[1], pb[0],0,pb[1], pa[0],h,pa[1],  pb[0],0,pb[1], pb[0],h,pb[1], pa[0],h,pa[1]);
+    c.set(Math.floor(i/3) % 2 ? 0x1c1f22 : (Math.floor(i/3) % 6 === 0 ? 0xd9262c : 0xe6e6e6));
+    for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+const wallMat = new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide});
+scene.add(new THREE.Mesh(wallGeom(1), wallMat), new THREE.Mesh(wallGeom(-1), wallMat));
+// Ligne de départ en damier
+(function(){
+  const c = document.createElement("canvas"); c.width = 64; c.height = 16; const g = c.getContext("2d");
+  for (let x = 0; x < 16; x++) for (let y = 0; y < 4; y++) { g.fillStyle = (x + y) % 2 ? "#111" : "#f4f4f4"; g.fillRect(x*4, y*4, 4, 4); }
+  const tex = new THREE.CanvasTexture(c); tex.magFilter = THREE.NearestFilter;
+  const p = lineAt(0); const i = nearestCenterGlobal(p.x, p.z);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2*HALF, 1.2), new THREE.MeshBasicMaterial({map:tex}));
+  m.rotation.x = -Math.PI/2; m.rotation.z = -Math.atan2(CN[i][1], CN[i][0]);
+  m.position.set(CEN[i][0], 0.022, CEN[i][1]); scene.add(m);
+})();
+// Stands (position du plan officiel)
+(function(){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(18, 4, 7), new THREE.MeshLambertMaterial({color:0xe9e4da}));
+  body.position.y = 2; g.add(body);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(20, 0.4, 9), new THREE.MeshLambertMaterial({color:0x8e2a25}));
+  roof.position.y = 4.2; g.add(roof);
+  const c = document.createElement("canvas"); c.width = 256; c.height = 64; const x = c.getContext("2d");
+  x.fillStyle = "#1a2024"; x.fillRect(0, 0, 256, 64); x.fillStyle = "#fff"; x.font = "bold 40px Arial Narrow, Arial, sans-serif"; x.textAlign = "center"; x.fillText("STANDS", 128, 46);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(8, 2), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c), side:THREE.DoubleSide}));
+  sign.position.set(0, 5.5, 0); g.add(sign);
+  g.position.set(GD.stands[0], 0, GD.stands[1]); scene.add(g);
+})();
+// Pins des Landes
+(function(){
+  const n = GD.trees.length;
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.32, 8, 6), new THREE.MeshLambertMaterial({color:0x6b4a32}), n);
+  const crownGeo = new THREE.IcosahedronGeometry(3, 0); crownGeo.scale(1.1, 0.6, 1.1);
+  const crown = new THREE.InstancedMesh(crownGeo, new THREE.MeshLambertMaterial({color:0x2e5428, flatShading:true}), n);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
+  GD.trees.forEach(([x, z, s], i) => {
+    sc.set(s, s, s); p.set(x, 4*s, z); q.setFromAxisAngle(new THREE.Vector3(0,1,0), i); m.compose(p, q, sc); trunk.setMatrixAt(i, m);
+    p.set(x, 8.6*s, z); m.compose(p, q, sc); crown.setMatrixAt(i, m);
+  });
+  scene.add(trunk, crown);
+})();
+
+/* ---------- Aides peintes ---------- */
+const aidPaint = new THREE.Group(), aidBars = new THREE.Group(), aidBoards = new THREE.Group();
+scene.add(aidPaint, aidBars, aidBoards);
+function cornerBrakeAt(s){ for (const c of CORN) if (c.brake && rel(s, c.brake.s0) <= rel(c.brake.s1, c.brake.s0)) return c; return null; }
+(function(){
+  const pts = [];
+  for (let i = 0; i <= NL; i++) {
+    const a = LINE[i % NL], b = LINE[(i+1) % NL]; const dx = b[0]-a[0], dz = b[1]-a[1], n = Math.hypot(dx, dz) || 1;
+    pts.push({x:a[0], z:a[1], nx:-dz/n, nz:dx/n, a:-0.6, b:0.6, s:i < NL ? LS[i] : L, v0:a[2], v1:b[2]});
+  }
+  const colorFn = (i, p) => {
+    const c = cornerBrakeAt(p.s); if (c) return LV[c.level].hex;
+    const ds = 2, acc = (p.v1*p.v1 - p.v0*p.v0) / (2*ds);
+    if (acc < -0.6) return 0xf2d04c;
+    return acc > 1.2 ? 0x3ddc84 : acc > 0.5 ? 0x27a865 : 0x1d6e45;
+  };
+  aidPaint.add(new THREE.Mesh(ribbon(pts, colorFn, 0.024), new THREE.MeshBasicMaterial({vertexColors:true, transparent:true, opacity:0.62, depthWrite:false})));
+})();
+function boardTexture(c){
+  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 128; const g = cv.getContext("2d");
+  g.fillStyle = "#0f1316"; g.fillRect(0, 0, 256, 128);
+  g.fillStyle = LV[c.level].css; g.fillRect(0, 88, 256, 40);
+  g.fillStyle = "#fff"; g.font = "800 62px 'Saira Condensed', 'Arial Narrow', Arial, sans-serif"; g.textBaseline = "alphabetic";
+  g.fillText(String(c.num), 12, 70);
+  g.font = "700 30px 'Saira Condensed', 'Arial Narrow', Arial, sans-serif"; g.fillText(c.name.toUpperCase(), 84, 50);
+  g.font = "600 20px 'Saira Condensed', 'Arial Narrow', Arial, sans-serif"; g.fillStyle = "#b9c4ca"; g.fillText(c.side === "G" ? "← GAUCHE" : "DROITE →", 84, 76);
+  g.fillStyle = "#14100c"; g.font = "800 30px 'Saira Condensed', 'Arial Narrow', Arial, sans-serif"; g.fillText(LV[c.level].label.toUpperCase(), 12, 119);
+  const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return t;
+}
+function buildAids(){
+  aidBars.clear(); aidBoards.clear();
+  CORN.forEach(c => {
+    if (c.brake) {
+      const p = lineAt(c.brake.s0); const i = nearestCenterGlobal(p.x, p.z);
+      const bar = new THREE.Mesh(new THREE.PlaneGeometry(2*HALF + 0.4, 0.8), new THREE.MeshBasicMaterial({color:LV[c.level].hex, transparent:true, opacity:0.9, depthWrite:false}));
+      bar.rotation.x = -Math.PI/2; bar.rotation.z = -Math.atan2(CN[i][1], CN[i][0]);
+      bar.position.set(CEN[i][0], 0.028, CEN[i][1]); aidBars.add(bar);
+    }
+    const ap = lineAt(c.s_apex);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.55, 16), new THREE.MeshBasicMaterial({color:0xffffff, depthWrite:false}));
+    disc.rotation.x = -Math.PI/2; disc.position.set(ap.x, 0.03, ap.z); aidBars.add(disc);
+    // Panneau côté extérieur, avant le virage
+    const sb = (c.brake ? c.brake.s0 : c.s_turnin) - 14;
+    const bp = lineAt(sb); const ib = nearestCenterGlobal(bp.x, bp.z);
+    const out = c.side === "D" ? -1 : 1;
+    const dist = Math.min(HALF + 2.2, WALL[ib] - 0.9);
+    const bx = CEN[ib][0] + CN[ib][0]*dist*out, bz = CEN[ib][1] + CN[ib][1]*dist*out;
+    const g = new THREE.Group();
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.4), new THREE.MeshBasicMaterial({map:boardTexture(c)}));
+    board.position.y = 1.55; g.add(board);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.9, 0.12), new THREE.MeshLambertMaterial({color:0x888888})); post.position.y = 0.45; g.add(post);
+    g.position.set(bx, 0, bz);
+    const t = CT[ib]; g.rotation.y = Math.atan2(-t[0], -t[1]) + (out > 0 ? -0.35 : 0.35);
+    aidBoards.add(g);
+  });
+}
+
+/* ---------- Karts ---------- */
+function makeKart(color, ghost){
+  const g = new THREE.Group();
+  const mat = c => ghost ? new THREE.MeshBasicMaterial({color:c, transparent:true, opacity:0.32, depthWrite:false}) : new THREE.MeshLambertMaterial({color:c});
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.1, 1.05), mat(0x2a2f33)); chassis.position.y = 0.18; g.add(chassis);
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.95), mat(color)); nose.position.set(0.85, 0.24, 0); g.add(nose);
+  const pods = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.18, 1.25), mat(color)); pods.position.set(0, 0.24, 0); g.add(pods);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.55, 0.5), mat(ghost ? color : 0x1e2a33)); body.position.set(-0.25, 0.6, 0); g.add(body);
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), mat(color)); helmet.position.set(-0.2, 1.02, 0); g.add(helmet);
+  const wg = new THREE.CylinderGeometry(0.14, 0.14, 0.2, 12); wg.rotateX(Math.PI/2);
+  [[0.62, 0.55], [0.62, -0.55], [-0.62, 0.58], [-0.62, -0.58]].forEach(([x, z]) => { const w = new THREE.Mesh(wg, mat(0x111111)); w.position.set(x, 0.14, z); g.add(w); });
+  if (!ghost) {
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.1, 16), new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:0.28, depthWrite:false}));
+    shadow.rotation.x = -Math.PI/2; shadow.scale.set(1.2, 0.8, 1); shadow.position.y = 0.035; g.add(shadow);
+  }
+  scene.add(g); return g;
+}
+const playerMesh = makeKart(0x7cd4ff, false);
+const ghostMesh = makeKart(0x9fe7ff, true);
+const AI_COLORS = [0xff9a3c, 0xc78bff, 0xf2d04c];
+const aiMeshes = AI_COLORS.map(c => makeKart(c, false));
+aiMeshes.forEach(m => m.visible = false);
+
+/* ================= Recherche sur piste ================= */
+function nearestCenterGlobal(x, z){ let best = 0, bd = Infinity; for (let i = 0; i < NC; i++) { const dx = CEN[i][0]-x, dz = CEN[i][1]-z, d = dx*dx + dz*dz; if (d < bd) { bd = d; best = i; } } return best; }
+function nearestCenter(x, z, hint){ let best = hint, bd = Infinity; for (let d = -10; d <= 22; d++) { const i = (hint + d + NC) % NC; const dx = CEN[i][0]-x, dz = CEN[i][1]-z, dd = dx*dx + dz*dz; if (dd < bd) { bd = dd; best = i; } } return best; }
+function lineProgress(x, z, hint, global){
+  let best = hint, bd = Infinity;
+  const lo = global ? 0 : -6, hi = global ? NL - 1 : 12;
+  for (let d = lo; d <= hi; d++) { const i = global ? d : (hint + d + NL) % NL; const dx = LINE[i][0]-x, dz = LINE[i][1]-z, dd = dx*dx + dz*dz; if (dd < bd) { bd = dd; best = i; } }
+  // projection sur le segment suivant ou précédent
+  const proj = i => { const a = LINE[i], b = LINE[(i+1)%NL]; const ex = b[0]-a[0], ez = b[1]-a[1], l2 = ex*ex + ez*ez || 1; const f = ((x-a[0])*ex + (z-a[1])*ez) / l2; return f; };
+  let i = best, f = proj(i);
+  if (f < 0) { i = (best - 1 + NL) % NL; f = clamp(proj(i), 0, 1); } else f = Math.min(f, 1);
+  const s0 = LS[i], s1 = i + 1 < NL ? LS[i+1] : L;
+  return {i:best, s:wrapS(s0 + (s1 - s0)*f)};
+}
+
+/* ================= Physique 270cc ================= */
+const G = 9.81, MASS = 210, PWR = 5200, ATR = 3.0, CDA = 0.75, RHO = 1.2, CRR = 0.02, MU = 1.2, ABR = 0.8*G, VTOP = 21.0;
+const K_GEO = 1/3.4;
+const steerGain = v => K_GEO / (1 + (v/8.5)*(v/8.5));
+function newKart(){ return {x:0, z:0, th:0, v:0, steer:0, iC:0, iL:0, s:0, lat:0, surface:"track", draft:0, slideT:0, spinT:0, spinDir:1, travel:0, sliding:false, stuckT:0, acc:0}; }
+const P = newKart();
+function placeKart(k, s, lat, v){
+  const p = lineAt(s); const n = [-Math.sin(p.th), Math.cos(p.th)];
+  k.x = p.x + n[0]*lat; k.z = p.z + n[1]*lat; k.th = p.th; k.v = v; k.steer = 0; k.spinT = 0; k.slideT = 0;
+  k.iC = nearestCenterGlobal(k.x, k.z); const lp = lineProgress(k.x, k.z, 0, true); k.iL = lp.i; k.s = lp.s; k.travel = k.th;
+}
+let onSpin = null, onWall = null;
+function physics(k, inp, dt){
+  k.steer += (inp.steer - k.steer) * Math.min(1, dt*12);
+  const iC = k.iC = nearestCenter(k.x, k.z, k.iC);
+  const n = CN[iC]; const off = (k.x - CEN[iC][0])*n[0] + (k.z - CEN[iC][1])*n[1]; k.lat = off;
+  const aoff = Math.abs(off);
+  let mu = MU, extra = 0;
+  if (aoff > HALF + 0.9) { mu = 0.62; extra = 2.6 + 0.12*k.v; k.surface = "grass"; }
+  else if (aoff > HALF) k.surface = "kerb"; else k.surface = "track";
+  const wl = WALL[iC] - 0.75;
+  if (aoff > wl) {
+    const sg = Math.sign(off); k.x -= n[0]*sg*(aoff - wl + 0.05); k.z -= n[1]*sg*(aoff - wl + 0.05);
+    const tth = Math.atan2(CT[iC][1], CT[iC][0]);
+    k.th = tth + angDiff(k.th, tth) * 0.3; k.travel = k.th;
+    if (k.v > 3 && onWall) onWall(k);
+    k.v *= 0.4;
+  }
+  const v = k.v;
+  const kCmd = k.steer * steerGain(v);
+  const latDemand = v*v*Math.abs(kCmd);
+  const gas = k.spinT > 0 ? 0 : inp.gas, brk = k.spinT > 0 ? 0 : inp.brake;
+  const drive = gas * Math.min(PWR / (MASS * Math.max(v, 1)), ATR);
+  const brakeA = brk * ABR * (k.surface === "grass" ? 0.6 : 1);
+  const resist = 0.5*RHO*CDA*(1 - k.draft)*v*v/MASS + CRR*G + extra;
+  const muG = mu*G;
+  const along = Math.max(drive, brakeA);
+  const latAvail = muG * Math.sqrt(Math.max(0.06, 1 - (along/muG)*(along/muG)));
+  let kEff = kCmd, scrub = 0;
+  if (latDemand > latAvail) { kEff = kCmd * latAvail / latDemand; scrub = (latDemand - latAvail) * 0.22; k.sliding = true; } else k.sliding = false;
+  if (brk > 0.45 && latDemand > 0.68*muG && v > 8) k.slideT += dt; else k.slideT = Math.max(0, k.slideT - dt*2);
+  if (k.slideT > 0.3 && k.spinT <= 0) { k.spinT = 1.1; k.spinDir = Math.sign(kCmd) || 1; k.travel = k.th; k.slideT = 0; if (onSpin) onSpin(k); }
+  let a = drive - brakeA - resist - scrub;
+  if (k.spinT > 0) {
+    k.spinT -= dt; k.th += k.spinDir * 6.2 * dt; a = -7.5;
+    if (k.spinT <= 0) { const tth = Math.atan2(CT[iC][1], CT[iC][0]); k.th = tth; k.travel = tth; k.v = Math.min(k.v, 2); }
+  }
+  k.v = clamp(v + a*dt, 0, VTOP);
+  if (k.spinT <= 0) { k.th += k.v * kEff * dt; k.travel = k.th; }
+  k.x += Math.cos(k.travel)*k.v*dt; k.z += Math.sin(k.travel)*k.v*dt;
+  k.acc = a;
+  // Kart arrêté à contresens : on le remet dans le bon sens
+  const tth = Math.atan2(CT[iC][1], CT[iC][0]);
+  if (k.v < 2 && Math.abs(angDiff(k.th, tth)) > 1.6) { k.stuckT += dt; if (k.stuckT > 1) { k.th = tth; k.travel = tth; k.stuckT = 0; } } else k.stuckT = 0;
+}
+
+/* ================= Entrées ================= */
+const touch = {steer:0, gas:0, brake:0};
+const keys = {};
+const inp = {steer:0, gas:0, brake:0};
+let kbBrake = 0, kbSteer = 0;
+window.addEventListener("keydown", e => { keys[e.key] = true; if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key) && state !== "menu") e.preventDefault(); if ((e.key === "Escape" || e.key === "p") && (state === "run")) pauseGame(); });
+window.addEventListener("keyup", e => { keys[e.key] = false; });
+function readInputs(dt){
+  const left = keys.ArrowLeft || keys.a || keys.q, right = keys.ArrowRight || keys.d;
+  const target = (right ? 1 : 0) - (left ? 1 : 0);
+  kbSteer += (target - kbSteer) * Math.min(1, dt * (target ? 6 : 10));
+  const down = keys.ArrowDown || keys.s || keys[" "];
+  kbBrake = down ? Math.min(keys.Shift ? 1 : 0.7, kbBrake + dt*3) : 0;
+  const up = keys.ArrowUp || keys.w || keys.z;
+  inp.steer = clamp(touch.steer + kbSteer, -1, 1);
+  inp.gas = Math.max(touch.gas, up ? 1 : 0);
+  inp.brake = Math.max(touch.brake, kbBrake);
+  if (window.__auto) autopilot();
+}
+// Volant : glisser le pouce gauche
+(function(){
+  const zone = $("#steer"), knob = $("#knob"); let id = null, x0 = 0;
+  const range = () => Math.max(60, Math.min(110, window.innerWidth * 0.09));
+  const base = $("#steerBase");
+  const show = v => { const c = (base.clientWidth - knob.offsetWidth) / 2; knob.style.left = (c + v*c) + "px"; };
+  zone.addEventListener("pointerdown", e => { id = e.pointerId; x0 = e.clientX; zone.setPointerCapture(id); touch.steer = 0; show(0); e.preventDefault(); });
+  zone.addEventListener("pointermove", e => { if (e.pointerId !== id) return; const v = clamp((e.clientX - x0) / range(), -1, 1); touch.steer = v; show(v); });
+  const end = e => { if (e.pointerId !== id) return; id = null; touch.steer = 0; show(0); };
+  zone.addEventListener("pointerup", end); zone.addEventListener("pointercancel", end);
+})();
+// Pédales dosables
+function pedal(elId, key){
+  const el = $(elId), fill = el.querySelector(".fill"); let id = null;
+  const set = e => { const r = el.getBoundingClientRect(); const v = clamp((r.bottom - e.clientY) / r.height, 0.08, 1); touch[key] = v; fill.style.height = (v*100) + "%"; };
+  el.addEventListener("pointerdown", e => { id = e.pointerId; el.setPointerCapture(id); set(e); e.preventDefault(); });
+  el.addEventListener("pointermove", e => { if (e.pointerId === id) set(e); });
+  const end = e => { if (e.pointerId !== id) return; id = null; touch[key] = 0; fill.style.height = "0"; };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+}
+pedal("#brakeP", "brake"); pedal("#gasP", "gas");
+document.addEventListener("contextmenu", e => e.preventDefault());
+
+// Pilote automatique (tests)
+function autopilot(){
+  const look = Math.max(5, P.v * 0.75);
+  const tgt = lineAt(P.s + look);
+  const dx = tgt.x - P.x, dz = tgt.z - P.z;
+  const alpha = angDiff(Math.atan2(dz, dx), P.th);
+  const kappa = 2 * Math.sin(alpha) / Math.hypot(dx, dz);
+  inp.steer = clamp(kappa / steerGain(P.v), -1, 1);
+  const vt = Math.min(vModel(P.s + P.v*0.22), vModel(P.s + P.v*0.45));
+  if (P.v > vt + 0.25) { inp.brake = clamp((P.v - vt) * 0.55, 0.2, 1); inp.gas = 0; }
+  else { inp.brake = 0; inp.gas = P.v < vt - 0.1 ? 1 : 0.5; }
+}
+
+/* ================= Son ================= */
+let audio = null;
+function startAudio(){
+  if (!$("#aSound").checked) { stopAudio(); return; }
+  try {
+    if (!audio) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      const ctx = new AC(); const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = "sawtooth"; o2.type = "square"; f.type = "lowpass"; f.frequency.value = 700; g.gain.value = 0;
+      o.connect(f); o2.connect(f); f.connect(g); g.connect(ctx.destination); o.start(); o2.start();
+      audio = {ctx, o, o2, g};
+    }
+    audio.ctx.resume();
+  } catch (e) { audio = null; }
+}
+function stopAudio(){ if (audio) try { audio.g.gain.value = 0; audio.ctx.suspend(); } catch (e) {} }
+function updateAudio(){
+  if (!audio || state !== "run") { if (audio) audio.g.gain.value = 0; return; }
+  const f = 48 + P.v * 9 + inp.gas * 14;
+  audio.o.frequency.value = f; audio.o2.frequency.value = f * 0.5;
+  audio.g.gain.value = 0.025 + inp.gas * 0.035;
+}
+
+/* ================= Voix ================= */
+let frVoice = null;
+function pickVoice(){ try { const vs = speechSynthesis.getVoices(); frVoice = vs.find(v => /^fr(-|_)FR/i.test(v.lang)) || vs.find(v => /^fr/i.test(v.lang)) || null; } catch (e) {} }
+if ("speechSynthesis" in window) { pickVoice(); try { speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {} }
+function say(text, urgent){
+  if (!text || !aid.voice || !("speechSynthesis" in window)) return;
+  try { if (urgent) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "fr-FR"; if (frVoice) u.voice = frVoice; u.rate = 1.25; speechSynthesis.speak(u); } catch (e) {}
+}
+
+/* ================= Consignes ================= */
+const CUES = [];
+CORN.forEach((c, k) => {
+  const lv = LV[c.level], sideW = c.side === "G" ? "gauche" : "droite";
+  if (c.brake && c.level !== "afond") {
+    CUES.push({s:c.brake.s0, lead:1.0, big:lv.cue, small:c.name + (c.level === "lever" ? "" : " · " + c.brake.v0 + " → " + c.v_min + " km/h"), color:lv.css, say:c.name + ", " + lv.say, k});
+    CUES.push({s:c.s_apex, lead:0.3, big:"Corde " + sideW, small:c.name, color:"#ffffff", say:"", k});
+    CUES.push({s:c.s_apex + 3, lead:0.3, big:c.sens_ms >= 200 ? "Gaz ! sortie clé" : "Gaz !", small:c.name, color:"#3ddc84", say:"gaz", k});
+  } else {
+    CUES.push({s:c.s_turnin - 6, lead:0.9, big:"À fond", small:c.name + " · corde " + sideW, color:"#3ddc84", say:c.name + ", à fond", k});
+  }
+  if (c.stay) CUES.push({s:c.s_exit - 2, lead:0.5, big:"Reste " + c.stay, small:"Prépare le virage suivant", color:"#7cd4ff", say:"reste " + c.stay, k});
+});
+CUES.forEach(q => q.s = wrapS(q.s));
+const crossed = (prev, now, x) => { const a = rel(x, prev), d = rel(now, prev); return d < 60 && a > 0 && a <= d; };
+
+/* ================= Notation par virage ================= */
+const levelFromPedal = p => p >= 0.85 ? "fort" : p >= 0.6 ? "moyen" : p >= 0.3 ? "leger" : p >= 0.12 ? "leger" : "lever";
+function newGradeState(){ return CORN.map(() => ({active:false, firstBrakeS:null, peak:0, minGas:1, vmin:99, exitV:0})); }
+let GS = newGradeState();
+function cornerWindow(c){ const ws = wrapS((c.brake ? c.brake.s0 : c.s_turnin) - 45); return {ws, len:rel(c.s_exit, ws)}; }
+const WIN = CORN.map(cornerWindow);
+function gradeCorner(ci, st){
+  const c = CORN[ci]; const parts = []; let stars = 0;
+  const exitDv = (st.exitV - vModel(c.s_exit)) * 3.6;
+  if (c.level === "afond") {
+    if (st.peak < 0.1 && st.minGas > 0.85) { stars += 2; parts.push("à fond ✓"); }
+    else parts.push(st.peak >= 0.1 ? "freinage inutile" : "levé pour rien");
+  } else if (c.level === "lever") {
+    if (st.minGas < 0.6 && st.peak < 0.35) { stars += 2; parts.push("lever ✓"); }
+    else parts.push(st.peak >= 0.35 ? "trop freiné, un lever suffit" : "pas levé");
+  } else if (st.firstBrakeS === null) {
+    parts.push("pas de freinage");
+  } else {
+    const d = rel(st.firstBrakeS, WIN[ci].ws) - rel(c.brake.s0, WIN[ci].ws);
+    const tol = c.level === "leger" ? 10 : 5;
+    if (Math.abs(d) <= tol) { stars++; parts.push("freinage au bon endroit"); }
+    else parts.push(d < 0 ? `frein ${Math.round(-d)} m trop tôt` : `frein ${Math.round(d)} m trop tard`);
+    const lv = levelFromPedal(st.peak);
+    const okRange = c.level === "leger" ? (lv === "leger" || lv === "moyen") : lv === c.level;
+    if (okRange) { stars++; parts.push("intensité ✓"); }
+    else parts.push((LV[lv].rank > LV[c.level].rank ? "trop fort" : "trop léger") + " (" + LV[lv].label.toLowerCase() + ")");
+  }
+  if (exitDv >= -2) { stars++; parts.push("sortie ✓"); } else parts.push(`sortie ${fmtSigned(exitDv, 0)} km/h`);
+  const cost = exitDv < -2 ? (c.sens_ms / 1000) * (-exitDv) / 2 : 0;
+  return {ci, stars:Math.min(3, stars), parts, cost, exitDv};
+}
+function updateGrades(prevS, nowS){
+  CORN.forEach((c, ci) => {
+    const st = GS[ci], w = WIN[ci];
+    const r = rel(nowS, w.ws), rp = rel(prevS, w.ws);
+    const inside = r <= w.len, wasInside = rp <= w.len;
+    if (inside && !st.active) { st.active = true; st.firstBrakeS = null; st.peak = 0; st.minGas = 1; st.vmin = 99; }
+    if (inside) {
+      const ra = rel(c.s_apex, w.ws);
+      if (inp.brake > 0.12 && st.firstBrakeS === null && r < ra) st.firstBrakeS = nowS;
+      st.peak = Math.max(st.peak, inp.brake);
+      if (r < ra + 3) st.minGas = Math.min(st.minGas, inp.gas);
+      st.vmin = Math.min(st.vmin, P.v);
+    }
+    if (st.active && wasInside && !inside && rel(nowS, prevS) < 60) {
+      st.exitV = P.v; st.active = false;
+      const g = gradeCorner(ci, st);
+      g.tPlayer = lapClock(); g.tModel = tModel(c.s_exit);
+      onCornerGraded(g);
+    }
+  });
+}
+
+/* ================= État du jeu ================= */
+let state = "menu", mode = "chrono", trainSeg = null;
+const aid = {paint:true, bars:true, boards:true, cues:true, voice:true, ghost:true, grade:true};
+let firstPartial = false;
+let clock = 0, lapStart = null, lapNum = 0, laps = [], lapGrades = [], lastLapGrades = null, bestLap = Infinity;
+let fadeStage = 0, raceLaps = 3, raceDone = false, countT = 0;
+let segStart = 0, segT0 = 0, segAttempts = [], segResetAt = null;
+const lapClock = () => lapStart === null ? 0 : clock - lapStart;
+const AI = [];
+
+function applyAidVisibility(){
+  aidPaint.visible = aid.paint; aidBars.visible = aid.bars; aidBoards.visible = aid.boards;
+  ghostMesh.visible = aid.ghost && lapStart !== null;
+  $("#next").classList.toggle("hidden", !aid.cues);
+  if (!aid.cues) { $("#cueBig").textContent = ""; $("#cueSmall").textContent = ""; }
+}
+function setAidsFromMenu(){
+  const paint = $("#aPaint").checked;
+  aid.paint = paint; aid.bars = paint; aid.boards = paint;
+  aid.cues = $("#aCues").checked; aid.voice = $("#aVoice").checked && aid.cues;
+  aid.ghost = $("#aGhost").checked && mode !== "race";
+  aid.grade = $("#aGrade").checked;
+}
+const FADE = [
+  {txt:"Tour 1 : toutes les aides", paint:true, bars:true, boards:true, cues:true, ghost:true},
+  {txt:"Tour 2 : plus de zones peintes ni de fantôme", paint:false, bars:true, boards:true, cues:true, ghost:false},
+  {txt:"Tour 3 : consignes seules", paint:false, bars:false, boards:false, cues:true, ghost:false},
+  {txt:"Tour 4 : de mémoire, aucune aide", paint:false, bars:false, boards:false, cues:false, ghost:false}
+];
+function applyFade(stage){
+  const f = FADE[Math.min(stage, FADE.length-1)];
+  aid.paint = f.paint; aid.bars = f.bars; aid.boards = f.boards; aid.cues = f.cues; aid.voice = f.cues && $("#aVoice").checked; aid.ghost = f.ghost;
+  applyAidVisibility(); banner(f.txt, 3.5);
+}
+let bannerT = 0;
+function banner(txt, dur){ const b = $("#banner"); b.textContent = txt; b.classList.remove("hidden"); bannerT = dur; }
+
+/* ---------- Segments d'entraînement ---------- */
+const byId = id => CORN.findIndex(c => c.id === id);
+const SEGMENTS = [];
+[["clubhouse","entree"],["cinq","coeur"],["milieu","retour","lignedroite"],["pifpaf","releve"],["descente","pifpaf"]].forEach(ids => {
+  SEGMENTS.push({label:"Enchaînement : " + ids.map(i => CORN[byId(i)].name).join(" → "), idx:ids.map(byId)});
+});
+CORN.forEach((c, i) => SEGMENTS.push({label:c.num + ". " + c.name + " (" + LV[c.level].label.toLowerCase() + ")", idx:[i]}));
+SEGMENTS.forEach(sg => {
+  const first = CORN[sg.idx[0]], last = CORN[sg.idx[sg.idx.length-1]];
+  sg.s0 = wrapS((first.brake ? first.brake.s0 : first.s_turnin) - 75);
+  sg.s1 = wrapS(last.s_exit + 30);
+  sg.len = rel(sg.s1, sg.s0);
+  sg.tModel = (tModel(sg.s1) - tModel(sg.s0) + MODEL_LAP) % MODEL_LAP;
+});
+$("#trainSel").innerHTML = SEGMENTS.map((s, i) => `<option value="${i}">${esc(s.label)}</option>`).join("");
+if (typeof prefs.train === "number" && SEGMENTS[prefs.train]) $("#trainSel").value = prefs.train;
+$("#trainSel").addEventListener("change", e => { prefs.train = +e.target.value; savePrefs(); });
+
+/* ---------- Démarrage d'une session ---------- */
+function startSession(){
+  setAidsFromMenu();
+  clock = 0; lapStart = null; lapNum = 0; laps = []; lapGrades = []; lastLapGrades = null; GS = newGradeState(); raceDone = false;
+  bestLap = mode === "chrono" && prefs.best.chrono ? prefs.best.chrono : Infinity;
+  AI.length = 0; aiMeshes.forEach(m => m.visible = false);
+  $("#posBox").classList.add("hidden"); $("#toasts").innerHTML = ""; P.draft = 0;
+  if (mode === "chrono" || mode === "fade") {
+    placeKart(P, 40, 0, vModel(40));
+    lapStart = clock - tModel(40); lapNum = 1; firstPartial = true;
+    if (mode === "fade") { fadeStage = 0; applyFade(0); } else { applyAidVisibility(); banner("Tour lancé : la Cabane arrive", 3); }
+    setState("run");
+  } else if (mode === "train") {
+    trainSeg = SEGMENTS[+$("#trainSel").value] || SEGMENTS[0];
+    segAttempts = []; startSegment(); applyAidVisibility(); setState("run");
+  } else if (mode === "race") {
+    const grid = [8, 16, 24];
+    grid.forEach((back, i) => { AI.push({s:wrapS(-back), dist:-back, v:0, lat:i % 2 ? -1.6 : 1.6, laneT:0, f:0.94 + 0.012*(2-i) + Math.random()*0.006, mesh:aiMeshes[i], done:false, finishT:null}); aiMeshes[i].visible = true; });
+    placeKart(P, wrapS(-32), -1.6, 0); P.dist = -32; firstPartial = false;
+    applyAidVisibility(); $("#posBox").classList.remove("hidden");
+    countT = 3.6; setState("count");
+  }
+  $("#lapLbl").textContent = mode === "train" ? "Entraînement" : mode === "race" ? "Tour 0/" + raceLaps : mode === "fade" ? "Tour 1/" + FADE.length : "Tour 1";
+  $("#best").textContent = fmtLap(bestLap);
+  $("#lastLap").textContent = "–";
+}
+function startSegment(){
+  placeKart(P, trainSeg.s0, 0, vModel(trainSeg.s0));
+  segStart = clock; segResetAt = null; lapStart = clock - tModel(trainSeg.s0); // fantôme et notation calés sur le modèle
+  GS = newGradeState(); lapGrades = [];
+  banner(trainSeg.label, 2.5);
+}
+
+/* ---------- Adversaires ---------- */
+function stepAI(dt){
+  AI.forEach((a, i) => {
+    if (state === "count") return;
+    const lookV = Math.min(vModel(a.s + a.v*0.15), vModel(a.s + a.v*0.4)) * a.f;
+    const amax = Math.min(PWR / (MASS * Math.max(a.v, 1)), ATR) - (0.5*RHO*CDA*a.v*a.v/MASS + CRR*G);
+    let vt = lookV;
+    // ne pas rentrer dans le kart devant (autres adversaires)
+    AI.forEach(b => { if (b !== a) { const gap = b.dist - a.dist; if (gap > 0 && gap < 4.5 && Math.abs(b.lat - a.lat) < 1.4) vt = Math.min(vt, b.v * 0.98); } });
+    if (vt > a.v) a.v = Math.min(vt, a.v + amax*dt); else a.v = Math.max(vt, a.v - ABR*dt);
+    // s'écarter du joueur quand il est à côté
+    const gapP = P.dist - a.dist;
+    const pLat = lateralOnLine(P.x, P.z, a.s);
+    if (Math.abs(gapP) < 3.2 && Math.abs(pLat - a.lat) < 1.8) a.laneT = clamp(a.lat + Math.sign(a.lat - pLat || 1) * 1.2, -2.2, 2.2);
+    else a.laneT *= Math.max(0, 1 - dt*0.5);
+    a.lat += clamp(a.laneT - a.lat, -1.2*dt, 1.2*dt);
+    a.s = wrapS(a.s + a.v*dt); a.dist += a.v*dt;
+    if (!a.done && a.dist >= raceLaps * L) { a.done = true; a.finishT = clock; }
+    const p = lineAt(a.s); const n = [-Math.sin(p.th), Math.cos(p.th)];
+    a.x = p.x + n[0]*a.lat; a.z = p.z + n[1]*a.lat; a.th = p.th;
+  });
+}
+function lateralOnLine(x, z, s){ const p = lineAt(s); return (x - p.x)*(-Math.sin(p.th)) + (z - p.z)*Math.cos(p.th); }
+function aiInteractions(){
+  P.draft = 0;
+  AI.forEach(a => {
+    const dx = P.x - a.x, dz = P.z - a.z, d = Math.hypot(dx, dz);
+    const gap = a.dist - P.dist;
+    const lat = Math.abs(lateralOnLine(P.x, P.z, a.s) - a.lat);
+    if (gap > 1.5 && gap < 10 && lat < 1.3) P.draft = Math.max(P.draft, 0.38 * (1 - gap/10));
+    if (d < 1.45 && d > 0.001) {
+      const push = (1.45 - d) / d; P.x += dx*push*0.8; P.z += dz*push*0.8;
+      if (gap > 0) P.v = Math.min(P.v, a.v * 0.9); else a.v *= 0.9;
+    }
+  });
+  $("#draft").textContent = P.draft > 0.05 ? "ASPIRATION" : "";
+}
+
+/* ---------- Boucle de jeu ---------- */
+function setState(s){
+  state = s;
+  $("#menu").classList.toggle("hidden", s !== "menu");
+  $("#pause").classList.toggle("hidden", s !== "pause");
+  $("#results").classList.toggle("hidden", s !== "results");
+  const playing = s === "run" || s === "count";
+  $("#hud").classList.toggle("hidden", !playing);
+  $("#controls").classList.toggle("hidden", !playing);
+  $("#rotate").classList.toggle("armed", s !== "menu");
+  $("#count").classList.toggle("hidden", s !== "count");
+  if (playing) startAudio(); else stopAudio();
+}
+let toastSeq = 0;
+function toast(html, color, dur){
+  const box = $("#toasts"); const d = document.createElement("div"); d.className = "toast"; d.style.borderLeftColor = color || "var(--accent)"; d.innerHTML = html;
+  box.appendChild(d); while (box.children.length > 2) box.removeChild(box.firstChild);
+  const id = ++toastSeq; setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, (dur || 2.8) * 1000);
+}
+const starStr = n => "★".repeat(n) + "☆".repeat(3 - n);
+function onCornerGraded(g){
+  lapGrades[g.ci] = g;
+  if (aid.grade) { const c = CORN[g.ci]; toast(`<b>${c.num}. ${esc(c.name)}</b> <span class="stars">${starStr(g.stars)}</span><br>${esc(g.parts.join(" · "))}${g.cost > 0.04 ? ` · <span style="color:#ff8a7a">−${fmt(g.cost, 2)} s</span>` : ""}`, LV[c.level].css); }
+}
+onSpin = () => { toast("<b>Tête-à-queue</b><br>Relâche le frein avant de braquer.", "#ff3b3b", 3); say("tête-à-queue", true); };
+onWall = () => {};
+
+function crossLine(){
+  if (lapStart !== null) {
+    const t = clock - lapStart; laps.push(t); lastLapGrades = lapGrades.slice();
+    $("#lastLap").textContent = fmtLap(t);
+    if (firstPartial) { firstPartial = false; toast(`<b>Tour de lancement</b> ${fmtLap(t)} · le chrono compte à partir de maintenant`, "#7cd4ff", 3.2); }
+    else if (t < bestLap) { bestLap = t; $("#best").textContent = fmtLap(t); if (mode === "chrono") { prefs.best.chrono = t; savePrefs(); } toast(`<b>Meilleur tour</b> ${fmtLap(t)} (modèle ${fmtLap(MODEL_LAP)})`, "#7cd4ff", 3.2); }
+    else toast(`<b>Tour</b> ${fmtLap(t)} · ${fmtSigned(t - MODEL_LAP)} s sur le modèle`, "#7cd4ff", 3);
+  }
+  lapStart = clock; lapNum++; lapGrades = [];
+  ghostMesh.visible = aid.ghost;
+  if (mode === "fade") {
+    if (lapNum > FADE.length) { showResults(); return; }
+    fadeStage = lapNum - 1; if (lapNum > 1) applyFade(fadeStage);
+    $("#lapLbl").textContent = "Tour " + lapNum + "/" + FADE.length;
+  } else if (mode === "chrono") $("#lapLbl").textContent = "Tour " + lapNum;
+}
+
+let lastCueBig = 0;
+function stepGame(dt){
+  readInputs(dt);
+  if (state === "count") {
+    countT -= dt; const n = Math.ceil(countT - 0.6);
+    $("#count").textContent = countT > 0.6 ? String(Math.max(1, n)) : "GO";
+    if (countT <= 0) { setState("run"); lapStart = null; }
+    else { if (countT < 0.6) { /* feu vert */ } return; }
+  }
+  const prevS = P.s;
+  physics(P, inp, dt);
+  const lp = lineProgress(P.x, P.z, P.iL, false); P.iL = lp.i;
+  let ds = rel(lp.s, prevS); if (ds > L/2) ds -= L; // recul
+  if (Math.abs(ds) > 40) { const g = lineProgress(P.x, P.z, 0, true); P.iL = g.i; P.s = g.s; ds = 0; } else P.s = lp.s;
+  if (P.dist !== undefined) P.dist += ds;
+  clock += dt;
+  if (mode === "race") { stepAI(dt); aiInteractions(); }
+  // Franchissement de ligne
+  if (mode !== "train" && ds > 0 && prevS > L - 40 && P.s < 40) {
+    if (mode === "race") raceLap(); else crossLine();
+    if (state !== "run") return;
+  }
+  // Consignes
+  if (aid.cues && ds > 0) {
+    for (const q of CUES) {
+      const leadD = P.v * q.lead;
+      if (q.say && crossed(prevS, P.s, wrapS(q.s - leadD))) say(q.say, q.lead >= 0.9);
+      if (crossed(prevS, P.s, wrapS(q.s - P.v*0.15))) { $("#cueBig").textContent = q.big; $("#cueBig").style.color = q.color; $("#cueSmall").textContent = q.small; lastCueBig = clock; }
+    }
+    if (clock - lastCueBig > 3.5) { $("#cueBig").textContent = ""; $("#cueSmall").textContent = ""; }
+  }
+  if (ds > 0 && lapStart !== null && !(mode === "race" && P.dist < 20)) updateGrades(prevS, P.s);
+  // Entraînement : fin du segment
+  if (mode === "train") {
+    if (segResetAt === null && rel(P.s, trainSeg.s0) >= trainSeg.len && rel(P.s, trainSeg.s0) < trainSeg.len + 30) {
+      const t = clock - segStart; const d = t - trainSeg.tModel; segAttempts.push({t, d, grades:trainSeg.idx.map(i => lapGrades[i]).filter(Boolean)});
+      const best = Math.min(...segAttempts.map(a => a.d));
+      toast(`<b>Essai ${segAttempts.length}</b> ${fmtSigned(d, 2)} s sur le modèle · meilleur ${fmtSigned(best, 2)} s`, d <= 0.05 ? "#3ddc84" : "#7cd4ff", 2.6);
+      segResetAt = clock + 2.2;
+    }
+    if (segResetAt !== null && clock >= segResetAt) startSegment();
+  }
+}
+function raceLap(){
+  const done = Math.floor((P.dist + 5) / L);
+  if (lapStart === null) { lapStart = clock; lapNum = 1; lapGrades = []; }
+  else if (lapStart !== null) { laps.push(clock - lapStart); lastLapGrades = lapGrades.slice(); $("#lastLap").textContent = fmtLap(clock - lapStart); if (clock - lapStart < bestLap) { bestLap = clock - lapStart; $("#best").textContent = fmtLap(bestLap); } lapStart = clock; lapNum++; lapGrades = []; }
+  if (done >= raceLaps) { raceDone = true; P.finishT = clock; showResults(); return; }
+  $("#lapLbl").textContent = "Tour " + Math.min(raceLaps, done + 1) + "/" + raceLaps;
+}
+function position(){ const me = P.dist; return 1 + AI.filter(a => a.dist > me).length; }
+
+/* ---------- Rendu ---------- */
+let camTh = 0, camInit = false, shake = 0;
+const camPos = new THREE.Vector3(), look = new THREE.Vector3();
+function placeMesh(m, x, z, th){ m.position.set(x, 0, z); m.rotation.set(0, -th, 0); }
+function render(dt){
+  placeMesh(playerMesh, P.x, P.z, P.th);
+  // roulis léger dans les virages
+  playerMesh.rotation.z = 0; playerMesh.rotation.x = clamp(-P.steer * P.v * 0.004, -0.06, 0.06);
+  if (ghostMesh.visible && lapStart !== null) { const g = lineAtT(lapClock()); placeMesh(ghostMesh, g.x, g.z, g.th); }
+  AI.forEach(a => placeMesh(a.mesh, a.x, a.z, a.th));
+  if (!camInit) { camTh = P.th; camInit = true; }
+  camTh += angDiff(P.th, camTh) * (1 - Math.exp(-dt * 5));
+  const back = 4.6, h = 1.9;
+  shake = P.surface === "track" ? shake * 0.8 : Math.min(0.08, shake + 0.03);
+  camPos.set(P.x - Math.cos(camTh)*back, h + (Math.random() - 0.5)*shake, P.z - Math.sin(camTh)*back);
+  camera.position.lerp(camPos, 1 - Math.exp(-dt * 10));
+  look.set(P.x + Math.cos(camTh)*6, 0.7, P.z + Math.sin(camTh)*6);
+  camera.lookAt(look);
+  camera.fov = (camera.aspect < 1 ? 96 : 64) + P.v * 0.45; camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+}
+// HUD
+const mini = $("#mini"), mg = mini.getContext("2d");
+const mb = (() => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; CEN.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); const s = Math.min((mini.width - 12) / (x1 - x0), (mini.height - 12) / (z1 - z0)); return {x0, z0, s, ox:(mini.width - (x1 - x0)*s)/2, oz:(mini.height - (z1 - z0)*s)/2}; })();
+const mm = (x, z) => [mb.ox + (x - mb.x0)*mb.s, mb.oz + (z - mb.z0)*mb.s];
+function drawMini(){
+  mg.clearRect(0, 0, mini.width, mini.height);
+  mg.strokeStyle = "#5b646c"; mg.lineWidth = 3.2; mg.lineJoin = "round"; mg.beginPath();
+  CEN.forEach(([x, z], i) => { const [a, b] = mm(x, z); if (i) mg.lineTo(a, b); else mg.moveTo(a, b); }); mg.closePath(); mg.stroke();
+  const dot = (x, z, c, r) => { const [a, b] = mm(x, z); mg.fillStyle = c; mg.beginPath(); mg.arc(a, b, r, 0, 7); mg.fill(); };
+  if (ghostMesh.visible) dot(ghostMesh.position.x, ghostMesh.position.z, "rgba(159,231,255,.6)", 2.6);
+  AI.forEach((a, i) => dot(a.x, a.z, "#" + AI_COLORS[i].toString(16).padStart(6, "0"), 2.8));
+  dot(P.x, P.z, "#7cd4ff", 3.6);
+}
+function nextCorner(){ let best = null, bd = 1e9; CORN.forEach(c => { const d = rel(c.s_exit, P.s); if (d < bd && rel(c.s_exit, P.s) < L - 5) { bd = d; best = c; } }); return best; }
+function updateHUD(dt){
+  $("#speed").innerHTML = Math.round(P.v * 3.6) + "<small>km/h</small>";
+  const lt = lapClock();
+  $("#clock").textContent = mode === "train" ? fmtLap(clock - segStart) : fmtLap(lapStart === null ? 0 : lt);
+  const d = mode === "train" ? (clock - segStart) - ((tModel(P.s) - tModel(trainSeg.s0) + MODEL_LAP) % MODEL_LAP) : (lapStart === null ? 0 : lt - tModel(P.s));
+  const de = $("#delta"); de.textContent = fmtSigned(d); de.className = d > 0.05 ? "dpos" : d < -0.05 ? "dneg" : "";
+  if (aid.cues) { const c = nextCorner(); if (c) { const lv = LV[c.level]; $("#next").innerHTML = `<i style="background:${lv.css}"></i>${c.num}. ${esc(c.name)} · ${lv.label}`; } }
+  if (mode === "race") $("#posBox").textContent = "P" + position() + "/" + (AI.length + 1);
+  if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $("#banner").classList.add("hidden"); }
+  drawMini();
+}
+
+/* ---------- Pause et résultats ---------- */
+function lapTable(grades){
+  if (!grades || !grades.some(Boolean)) return `<p class="help">Pas encore de virage noté sur ce tour.</p>`;
+  const order = CORN.map((c, i) => i).filter(i => grades[i]).sort((a, b) => grades[a].tPlayer - grades[b].tPlayer);
+  const sec = {}; let pT = 0, pM = 0;
+  order.forEach(i => { const g = grades[i]; sec[i] = (g.tPlayer - pT) - (g.tModel - pM); pT = g.tPlayer; pM = g.tModel; });
+  const rows = CORN.map((c, i) => {
+    const g = grades[i]; const lv = LV[c.level];
+    if (!g) return `<tr><td class="num">${c.num}</td><td><b>${esc(c.name)}</b></td><td></td><td class="help">non noté</td><td></td></tr>`;
+    return `<tr><td class="num">${c.num}</td><td><b>${esc(c.name)}</b> <span class="pill" style="background:${lv.css}">${lv.label}</span></td><td class="stars">${starStr(g.stars)}</td><td>${esc(g.parts.join(" · "))}</td><td class="t" style="color:${sec[i] > 0.05 ? "#ff8a7a" : "#7be3a6"}">${fmtSigned(sec[i], 2)} s</td></tr>`;
+  }).join("");
+  const tot = grades.filter(Boolean).reduce((a, g) => a + g.stars, 0);
+  return `<p class="help">Score ${tot}/${3*grades.filter(Boolean).length} étoiles. Secteur : temps gagné ou perdu sur le fantôme entre la sortie du virage précédent et la sortie de celui-ci.</p><table><thead><tr><th>N°</th><th>Virage</th><th>Note</th><th>Détail</th><th>Secteur</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function pauseGame(){
+  if (state !== "run" && state !== "count") return;
+  setState("pause"); try { speechSynthesis.cancel(); } catch (e) {}
+  let html = "";
+  if (mode === "train") {
+    html += `<h2>${esc(trainSeg.label)}</h2>`;
+    html += segAttempts.length ? `<p>${segAttempts.length} essais · meilleur ${fmtSigned(Math.min(...segAttempts.map(a => a.d)), 2)} s sur le modèle</p>` : `<p class="help">Pas encore d'essai terminé.</p>`;
+    html += lapTable(lapGrades.some(Boolean) ? lapGrades : (segAttempts.length ? toGradeArray(segAttempts[segAttempts.length-1].grades) : null));
+  } else {
+    html += `<h2>${lastLapGrades ? "Dernier tour complet" : "Tour en cours"}</h2>` + lapTable(lastLapGrades || lapGrades);
+  }
+  $("#pauseReport").innerHTML = html;
+}
+function toGradeArray(list){ const a = []; list.forEach(g => a[g.ci] = g); return a; }
+function showResults(){
+  setState("results"); try { speechSynthesis.cancel(); } catch (e) {}
+  let html = "";
+  if (mode === "fade") {
+    $("#resTitle").textContent = "Aides qui s'effacent : bilan";
+    html += `<table><thead><tr><th>Tour</th><th>Aides</th><th>Temps</th><th>Écart modèle</th></tr></thead><tbody>${laps.map((t, i) => `<tr><td class="num">${i+1}</td><td>${esc(FADE[i] ? FADE[i].txt.split(" : ")[1] : "")}</td><td class="t">${fmtLap(t)}</td><td class="t">${fmtSigned(t - MODEL_LAP)} s</td></tr>`).join("")}</tbody></table>`;
+    html += `<h2>Tour de mémoire, virage par virage</h2>` + lapTable(lastLapGrades);
+  } else if (mode === "race") {
+    const order = [{name:"Toi", t:P.finishT, dist:P.dist, me:true}].concat(AI.map((a, i) => ({name:"Kart " + ["orange","violet","jaune"][i], t:a.done ? a.finishT : null, dist:a.dist})));
+    order.sort((a, b) => (a.t !== null && b.t !== null) ? a.t - b.t : (a.t !== null ? -1 : b.t !== null ? 1 : b.dist - a.dist));
+    const pos = order.findIndex(o => o.me) + 1;
+    $("#resTitle").textContent = pos === 1 ? "Victoire" : "Arrivée : " + pos + "e";
+    html += `<table><thead><tr><th>Pos.</th><th>Pilote</th><th>Écart</th></tr></thead><tbody>${order.map((o, i) => `<tr><td class="num">${i+1}</td><td>${o.me ? "<b>Toi</b>" : esc(o.name)}</td><td class="t">${o.t !== null ? (i ? "+" + fmt(o.t - order[0].t, 1) + " s" : fmtLap(o.t)) : "à " + Math.max(0, Math.round(P.dist - o.dist)) + " m"}</td></tr>`).join("")}</tbody></table>`;
+    html += `<p class="help">Tours : ${laps.map(fmtLap).join(" · ")}. Meilleur ${fmtLap(bestLap)} (modèle ${fmtLap(MODEL_LAP)}).</p>`;
+    html += `<h2>Dernier tour, virage par virage</h2>` + lapTable(lastLapGrades);
+  }
+  $("#resBody").innerHTML = html;
+}
+
+/* ---------- Menu ---------- */
+document.querySelectorAll(".mode").forEach(b => b.addEventListener("click", () => {
+  mode = b.dataset.mode; prefs.mode = mode; savePrefs();
+  document.querySelectorAll(".mode").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  $("#trainBox").classList.toggle("hidden", mode !== "train");
+}));
+if (prefs.mode) { const b = document.querySelector(`.mode[data-mode="${prefs.mode}"]`); if (b) b.click(); }
+function unlockVoice(){ try { if ("speechSynthesis" in window && $("#aVoice").checked && $("#aCues").checked) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance("C'est parti"); u.lang = "fr-FR"; if (frVoice) u.voice = frVoice; u.rate = 1.2; speechSynthesis.speak(u); } } catch (e) {} }
+$("#startBtn").addEventListener("click", () => { unlockVoice(); startAudio(); startSession(); });
+(function(){
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  const ok = req && (document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  if (!ok) { $("#fsBtn").classList.add("hidden"); return; }
+  $("#fsBtn").addEventListener("click", async () => { try { await req.call(el); } catch (e) { $("#fsBtn").textContent = "Plein écran indisponible ici"; } });
+})();
+$("#pauseBtn").addEventListener("click", pauseGame);
+$("#resumeBtn").addEventListener("click", () => { setState(mode === "race" && countT > 0 ? "count" : "run"); });
+$("#restartBtn").addEventListener("click", () => startSession());
+$("#menuBtn").addEventListener("click", () => setState("menu"));
+$("#againBtn").addEventListener("click", () => startSession());
+$("#resMenuBtn").addEventListener("click", () => setState("menu"));
+$("#resetBtn").addEventListener("click", () => { if (state !== "run") return; placeKart(P, P.s, 0, Math.max(4, vModel(P.s) * 0.4)); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
+
+/* ---------- Redimensionnement et boucle ---------- */
+function resize(){
+  const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false);
+  if (w < h) { camera.aspect = w / (h * 1.36); camera.setViewOffset(w, h * 1.36, 0, h * 0.36, w, h); }
+  else { camera.aspect = w / h; camera.clearViewOffset(); }
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize); resize();
+let lastTs = 0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  let dt = lastTs ? (ts - lastTs) / 1000 : 0; lastTs = ts; dt = Math.min(dt, 0.05);
+  if (state === "run" || state === "count") {
+    let acc = dt; const h = 1/120;
+    while (acc > 1e-6) { const st = Math.min(h, acc); stepGame(st); acc -= st; if (state !== "run" && state !== "count") break; }
+    updateHUD(dt); updateAudio();
+  } else if (state === "menu") {
+    // caméra de présentation qui tourne autour du circuit
+    const t = ts / 1000 * 0.05; const p = lineAt((t * 60) % L); P.x = p.x; P.z = p.z; P.th = p.th; P.v = 0;
+  }
+  render(dt || 0.016);
+}
+// Test : avance la simulation sans affichage (pilote automatique)
+window.__simulate = function(seconds){ const h = 1/120; for (let i = 0; i < seconds/h && (state === "run" || state === "count"); i++) stepGame(h); updateHUD(0.016); return {s:P.s, v:P.v, laps:laps.slice(), clock, lapNum, state}; };
+window.__start = function(m){ mode = m; startSession(); return state; };
+
+placeKart(P, 0, 0, 0);
+const ready = () => { buildAids(); $("#loading").classList.add("hidden"); const b = $("#startBtn"); b.disabled = false; b.textContent = "Démarrer"; };
+(document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]) : Promise.resolve()).then(ready);
+setState("menu");
+requestAnimationFrame(loop);
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) { window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); }); }
+</script>
+</body>
+</html>
